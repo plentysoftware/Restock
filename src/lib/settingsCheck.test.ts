@@ -33,7 +33,6 @@ describe('checking settings', () => {
       receipts: { enabled: true, installed: true, keepMonths: 0 },
       autoBackup: { enabled: true, folder: 'content://x/tree/y', everyDays: 14, keep: 10, password: '  spaces kept  ' },
       area: { label: 'Aitkenvale QLD 4814', lat: -19.26, lon: 146.78 },
-      updates: { notify: true, lastCheck: '2026-11-09T03:12:45.123456Z' },
       tour: { seen: true, step: 3 },
       widgets: { background: 'colour', colour: '#123456', transparency: 40, text: '#ffffff' },
     };
