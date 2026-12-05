@@ -296,7 +296,7 @@ export interface StoreChoice {
 
 /** Where to look for nearby stores. Only ever kept on this phone. */
 export interface HomeArea {
-  label: string; // e.g. "Aitkenvale QLD 4814"
+  label: string; // e.g. "Southport QLD 4215"
   lat: number;
   lon: number;
 }

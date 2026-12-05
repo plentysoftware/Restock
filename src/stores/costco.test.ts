@@ -208,7 +208,7 @@ describe('Costco: reading is defensive', () => {
   it('states', () => {
     expect(readFacts('We cannot ship this product to WA, NT and TAS').cantShipTo).toEqual(['WA', 'NT', 'TAS']);
     expect(readFacts('We cannot ship this product to Western Australia').cantShipTo).toEqual(['WA']);
-    expect(stateFromArea('Aitkenvale QLD 4814')).toBe('QLD');
+    expect(stateFromArea('Southport QLD 4215')).toBe('QLD');
     expect(stateFromArea('Werribee VIC 3030')).toBe('VIC');
     expect(stateFromArea(undefined)).toBeUndefined();
   });
@@ -244,7 +244,7 @@ describe('Costco: gentle, and stops when turned away', () => {
       isNative: () => opts.native !== false,
       settings: () => ({
         costco: { on: opts.on !== false },
-        area: { label: 'Aitkenvale QLD 4814' },
+        area: { label: 'Southport QLD 4215' },
       }),
       request: request as never,
       gate,
