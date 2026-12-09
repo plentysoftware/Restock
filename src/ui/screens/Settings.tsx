@@ -1,7 +1,7 @@
 import { takePendingJoin } from '../../lib/connections';
 import { lastRestoreServer } from '../../lib/backup';
 import { useResetOn } from '../useResetOn';
-import { SettingsSideContext, useOpenSettingsPage, useSettingsSplit } from '../settingsSide';
+import { SettingsSideContext, useSettingsSplit } from '../settingsSide';
 import { isIos } from '../../lib/platform';
 import { cleanSearch } from '../../lib/searchText';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +11,7 @@ import { askLeave, confirmAction } from '../../lib/confirm';
 import type { BackupSummary } from '../../lib/backup';
 import { shareCsv } from '../../lib/csvExport';
 import { RestockNative } from '../../lib/sql/native';
-import { agoText, syncInfo, type SyncInfo } from '../../lib/sync';
+import { syncInfo, type SyncInfo } from '../../lib/sync';
 import { isNative } from '../../stores/http';
 import { allCards, allGiftCards, eraseEverything, priceHistorySpan } from '../../lib/db';
 import { sharedOn } from '../../lib/priceShare';
@@ -133,7 +133,7 @@ async function eraseAll() {
     if (info?.paired && info.isOwner && (info.members ?? []).some((m) => !m.me)) {
       await confirmAction('Make another phone the owner first', {
         detail:
-          'This is the household\'s owner phone. In Settings → Your data → Household sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
+          'This is the household\'s owner phone. In Settings → Sync server → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
         action: 'OK',
         danger: false,
       });
@@ -186,12 +186,12 @@ const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   receipts: { title: 'Receipts' },
   prices: { title: 'Prices and deals' },
   alerts: { title: 'Notifications' },
-  // 1.1.0: Your data is how your data moves (Household sync and Backups, two pages inside it), named as in
-  // the Plenty apps; what Restock has learned from the shops (it was called Your data) is Shop data.
+  // 1.2.0: named and ordered as in the Plenty apps (PLENTY-STANDARD §7): Sync server first, then Your data
+  // (export, import, moving) and Backups as rows of their own. What Restock has learned from the shops is Shop data.
   yourdata: { title: 'Your data' },
   data: { title: 'Shop data' },
-  // 0.17.0: Sync and Backups are two pages (they were one)
-  sync: { title: 'Household sync' },
+  // 1.2.0: Sync server (it was Household sync): Plenty Connect or a Restock server, their admin controls, and the other ways to sync
+  sync: { title: 'Sync server' },
   backups: { title: 'Backups' },
   look: { title: 'Make it yours' },
   // 0.18.1: opened from Make it yours
@@ -211,10 +211,10 @@ const PAGE_ABOUT: Record<Exclude<SettingsPage, 'about'>, string> = {
   receipts: 'Scanning and keeping receipts, how long they’re kept, and the photo reader.',
   prices: 'When Restock checks prices, how far back it looks, and how a special is judged.',
   alerts: 'What Restock tells you about: deals, catalogue day, recalls and reminders.',
-  yourdata: 'How your data moves: keeping your household’s phones the same, and backups to go back to or move to a new phone.',
+  yourdata: 'Export and import, straight to another phone or as a file, your cards, and spreadsheets.',
   data: 'What Restock has learned from the shops: your spending, prices over time, and what’s stored on this phone.',
-  sync: 'Share with your household: phones on your Wi-Fi, a shared folder, your own Restock server, and Home Assistant.',
-  backups: 'A copy to go back to, or to move to a new phone: export, import and automatic backups.',
+  sync: 'Your household’s server: Plenty Connect or a Restock server, its admin controls, and the other ways to sync.',
+  backups: 'Automatic backups on this phone, to go back to if something goes wrong.',
   a11y: 'Make Restock easier to use: text size, contrast, spacing, bigger buttons and less motion.',
   look: 'Style, colours, dark mode, animations, the app icon and widgets.',
   animations: 'The opening animation and the holiday themes.',
@@ -231,9 +231,9 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
   prices: ['tag', 'amber'],
   alerts: ['bell', 'orange'],
   cards: ['card', 'blue'],
-  yourdata: ['folder', 'green'],
+  yourdata: ['folder', 'blue'],
   data: ['chart', 'teal'],
-  sync: ['refresh', 'green'],
+  sync: ['server', 'green'],
   backups: ['download', 'blue'],
   privacy: ['shield', 'slate'],
   permissions: ['lock', 'amber'],
@@ -244,25 +244,20 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
   about: ['book', 'slate'],
   advanced: ['pack:tools', 'slate'],
 };
-/** 1.1.0: Your data's Household sync row: how the household stands, in a few words. */
-export function syncStanding(info: SyncInfo | undefined): string {
-  if (!info) return '';
-  if (!info.paired && !info.server) return 'Not set up';
-  const who = info.server ? (info.serverLabel || 'Your Restock server') : info.household || 'Your household';
-  return info.lastSyncAt ? `${who} · synced ${agoText(info.lastSyncAt)}` : who;
-}
-/** 1.1.0: Your data's Backups row: when this phone last made one, and whether it does by itself. */
-export function backupStanding(s: { lastBackupAt?: string; autoBackup?: { enabled?: boolean } }): string {
-  const last = s.lastBackupAt ? `Last backup ${agoText(s.lastBackupAt)}` : 'No backup yet';
-  return s.autoBackup?.enabled ? `${last} · automatic` : last;
-}
 /** The main list's groups of rows, in order (Feedback sits in Help; Advanced is last). */
 // 0.11.1: Permissions is a row of its own under Your phone (it was inside Privacy and sharing).
-const GROUPS: { title: string; pages: (SettingsPage | 'cards' | 'feedback' | 'permissions')[] }[] = [
-  { title: 'Accessibility', pages: ['a11y'] },
-  { title: 'Everyday', pages: ['list', 'receipts', 'prices', 'alerts', 'cards'] },
-  // 1.1.0: Household sync and Backups are inside Your data.
-  { title: 'Your phone', pages: ['yourdata', 'data', 'privacy', 'permissions', 'look'] },
+type Group = { title: string; pages: (SettingsPage | 'cards' | 'feedback' | 'permissions')[] };
+/** 1.2.0: the Plenty apps' order (PLENTY-STANDARD §7): the server, then Your data and Backups. Your shops and Inventory follow. */
+const GROUPS_TOP: Group[] = [
+  { title: 'Sync', pages: ['sync'] },
+  { title: 'Your data', pages: ['yourdata', 'backups'] },
+];
+/** 1.2.0: Restock's own pages, then Notifications with Permissions under it, the look, privacy, Advanced and help. */
+const GROUPS: Group[] = [
+  { title: 'Everyday', pages: ['list', 'receipts', 'prices', 'cards', 'data'] },
+  { title: 'Notifications', pages: ['alerts', 'permissions'] },
+  { title: 'Look', pages: ['look', 'a11y'] },
+  { title: 'Privacy', pages: ['privacy', 'advanced'] },
   { title: 'Help', pages: ['help', 'feedback', 'about'] },
 ];
 
@@ -295,7 +290,6 @@ export function SettingsScreen({ page }: { page?: SettingsPage } = {}) {
 function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /** 0.18.1: the page on the right, side by side */ side?: boolean; onOpen?: (p: SettingsPage) => void; current?: SettingsPage }) {
   useSettingsDraft(); // 0.9.5 (save)
   const nav = useNav();
-  const openPage = useOpenSettingsPage(); // 1.1.0: Your data's two pages, on the right while side by side
   const settings = useDraftSettings();
   const cardCount = useLive(async () => (await allCards()).length + (await allGiftCards()).length, []); // 0.9.6 (cards): loyalty and gift
   const sync = useLive(syncInfo, []);
@@ -359,27 +353,51 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
       <Icon name="chevron" size={18} />
     </button>
   );
+  /** 1.2.0: groups of rows on the main list, each under its own heading. */
+  const groupsOf = (groups: Group[]) =>
+    groups.map((g) => (
+      <Fragment key={g.title}>
+        <div className="eyebrow" data-search-hide="1">
+          {g.title}
+        </div>
+        <div className="card flush" data-search-hide="1">
+          {g.pages.map((p) => (
+            <Fragment key={p}>{row(titleOf(p), pageSub(p), () => open(p), TILES_OF[p], p === current)}</Fragment>
+          ))}
+        </div>
+      </Fragment>
+    ));
 
   return (
     <div className="screen" ref={screen}>
       <TopBar title={page ? SETTINGS_PAGES[page].title : 'Settings'} back={!side} />
       {/* 0.20.3: every page opens with the same card (About's is in AboutPage) */}
       {page && page !== 'about' && (
-        <PageHero
-          icon={TILES_OF[page][0]}
-          tone={TILES_OF[page][1]}
-          lead={SETTINGS_PAGES[page].title}
-          sub={page === 'advanced' && !extrasAllowed() ? 'Erasing everything on this phone.' : PAGE_ABOUT[page]}
-        />
+        <div data-keep="1">
+          <PageHero
+            icon={TILES_OF[page][0]}
+            tone={TILES_OF[page][1]}
+            lead={SETTINGS_PAGES[page].title}
+            sub={page === 'advanced' && !extrasAllowed() ? 'Erasing everything on this phone.' : PAGE_ABOUT[page]}
+          />
+        </div>
       )}
-      {!page && (
+      {/* 1.2.0: a search bar on every settings page (PLENTY-STANDARD §7): on a page, it looks through that page */}
+      {page !== 'about' && (
         <>
           <div data-keep="1">
-            <SearchField placeholder="Search settings" aria-label="Search settings" value={query} onValue={setQuery} />
+            <SearchField
+              placeholder={page ? `Search ${SETTINGS_PAGES[page].title}` : 'Search settings'}
+              aria-label={page ? `Search ${SETTINGS_PAGES[page].title}` : 'Search settings'}
+              value={query}
+              onValue={setQuery}
+            />
           </div>
           {query.trim() && matches === 0 && (
             <p className="small" data-keep="1">
-              No settings match "{query.trim()}". Try another word for it, like "alerts", "colour", "backup" or "online".
+              {page
+                ? `Nothing on this page matches "${query.trim()}". Go back to search all of Settings.`
+                : `No settings match "${query.trim()}". Try another word for it, like "alerts", "colour", "backup" or "online".`}
             </p>
           )}
         </>
@@ -394,6 +412,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               {row('Setup checklist', `${setupLeft} thing${setupLeft === 1 ? '' : 's'} left to set up`, () => nav.push({ name: 'setup' }), ['sliders', 'blue'])}
             </div>
           ))(tilesFor(settings).filter((t) => !tileStatus(settings, t.id, syncShown).ok).length)}
+          {!query.trim() && groupsOf(GROUPS_TOP)}
           <div className="eyebrow" id="s-stores">
             Your shops
           </div>
@@ -424,11 +443,11 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
         <>
           <div className="eyebrow">Pages</div>
           <div className="card flush">
-            {[...GROUPS.flatMap((g) => g.pages), 'sync' as const, 'backups' as const, 'animations' as const, 'advanced' as const].map((p) => (
+            {[...GROUPS_TOP.flatMap((g) => g.pages), ...GROUPS.flatMap((g) => g.pages), 'animations' as const].map((p) => (
               <Fragment key={p}>
                 {row(
                   titleOf(p),
-                  p === 'sync' || p === 'backups' ? 'In Your data' : p === 'animations' ? 'In Make it yours' : '',
+                  p === 'animations' ? 'In Make it yours' : '',
                   () => open(p),
                   TILES_OF[p],
                   false,
@@ -459,27 +478,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
             </>
           ))(elsewhereFor(query, { beta: betaOn(settings), household: !!syncShown?.paired, store: !extrasAllowed() }))}
       {/* 0.9.13: everything else is a row that opens its own page. */}
-      {!page && !query.trim() && (
-        <>
-          {GROUPS.map((g) => (
-            <Fragment key={g.title}>
-              <div className="eyebrow" data-search-hide="1">
-                {g.title}
-              </div>
-              <div className="card flush" data-search-hide="1">
-                {g.pages.map((p) => (
-                  <Fragment key={p}>{row(titleOf(p), pageSub(p), () => open(p), TILES_OF[p], p === current || (p === 'yourdata' && (current === 'sync' || current === 'backups')))}</Fragment>
-                ))}
-              </div>
-            </Fragment>
-          ))}
-          <div className="card flush" data-search-hide="1">
-            {row(SETTINGS_PAGES.advanced.title, '', () =>
-              open('advanced'), TILES_OF.advanced,
-            )}
-          </div>
-        </>
-      )}
+      {!page && !query.trim() && groupsOf(GROUPS)}
       {on('list') && (
         <>
           <div className="eyebrow" id="s-list">
@@ -611,23 +610,13 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           <div className="card flush">{row('Recall alerts', recallSummary(settings), () => nav.push({ name: 'recalls' }))}</div>
         </>
       )}
-      {/* 1.1.0: Your data, how your data moves: Household sync and Backups, each its own page, with how each stands. */}
-      {page === 'yourdata' && (
-        <>
-          <div className="card flush">
-            {row(SETTINGS_PAGES.sync.title, syncStanding(syncShown), () => openPage('sync'), TILES_OF.sync)}
-            {row(SETTINGS_PAGES.backups.title, backupStanding(settings), () => openPage('backups'), TILES_OF.backups)}
-          </div>
-          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too.</p>
-        </>
-      )}
       {/* 0.9.14: spending, prices over time and what's stored (ShopData.tsx), as on the server's Shop data page. */}
       {page === 'data' && <ShopData />}
       {on('sync') && (
         <>
           {/* 0.9.1: sync and backups in one place. 0.17.0: two pages: Sync keeps phones the same; Backups are how you go back. */}
-          <div className={all ? 'eyebrow' : 'sr-only'} id="s-sync" data-search="your data">
-            Household sync
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-sync" data-search="household plenty connect restock server admin">
+            Sync server
           </div>
           {/* 0.9.3: the household on top, how the phones sync, then backups. Any of the three counts as kept elsewhere. */}
           <SyncOverview settings={settings} info={syncShown} onInfo={setSyncShown} haSummary={haSummary} />
@@ -675,13 +664,14 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               </label>
             </div>
           )}
-          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too (Settings → Your data → Backups).</p>
+          <p className="small group-note">Sync keeps your phones the same, mistakes included. Keep a backup too (Settings → Backups).</p>
         </>
       )}
-      {on('backups') && (
+      {/* 1.2.0: Your data (PLENTY-STANDARD §7): export and import, straight to another phone or as a file, your cards and spreadsheets. */}
+      {on('yourdata') && (
         <>
-          <div className={all ? 'eyebrow' : 'sr-only'} id="s-backups" data-search="your data">
-            Backups
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-yourdata" data-search="move new phone">
+            Your data
           </div>
           <div className="card flush">
             <button className="row" onClick={() => setExporting(true)}>
@@ -697,7 +687,6 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               </span>
             </button>
           </div>
-          <AutoBackupSettings settings={settings} />
           {/* 0.20.2: Move your cards (it was at the bottom of the Cards screen) */}
           <CardsFile />
           <div className="card flush">
@@ -717,6 +706,16 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
               </span>
             </button>
           </div>
+        </>
+      )}
+      {/* 1.2.0: Backups, a row of its own again (PLENTY-STANDARD §7): automatic backups on this phone. */}
+      {on('backups') && (
+        <>
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-backups" data-search="automatic copy restore">
+            Backups
+          </div>
+          <AutoBackupSettings settings={settings} />
+          <p className="small group-note">To move to a new phone or make a file now: Settings → Your data → Export data.</p>
         </>
       )}
       {on('a11y') && <AccessibilitySettings settings={settings} />}

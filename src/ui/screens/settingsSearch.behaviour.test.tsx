@@ -62,7 +62,8 @@ describe('every Settings page opens the same way', () => {
     receipts: 'Receipts',
     prices: 'Prices and deals',
     alerts: 'Notifications',
-    sync: 'Household sync',
+    sync: 'Sync server',
+    yourdata: 'Your data',
     backups: 'Backups',
     a11y: 'Accessibility',
     look: 'Make it yours',
@@ -92,12 +93,16 @@ describe('every Settings page opens the same way', () => {
     for (const h of document.querySelectorAll<HTMLElement>('.page-hero')) expect(h.dataset.hide).toBe('1');
   });
 
-  test('1.1.0: Your data holds Household sync and Backups, each saying how it stands', async () => {
+  test('1.2.0: Your data is export and import (as in the Plenty apps); Backups is a page of its own', async () => {
     await show(<SettingsScreen page="yourdata" />, 'more');
     expect(document.querySelector('.page-hero')?.textContent).toContain('Your data');
     const rows = [...document.querySelectorAll<HTMLElement>('button.row')].map((r) => r.querySelector('.title')?.textContent);
-    expect(rows).toEqual(['Household sync', 'Backups']);
-    expect(document.body.textContent).toMatch(/No backup yet|Last backup/);
+    expect(rows).toEqual(expect.arrayContaining(['Export data', 'Import data', 'Export as spreadsheets (CSV)']));
+    expect(rows).not.toContain('Household sync');
+  });
+  test('1.2.0: every page has a search bar, and it looks through that page', async () => {
+    await show(<SettingsScreen page="yourdata" />, 'more');
+    expect(screen.getByLabelText('Search Your data')).toBeTruthy();
   });
   test('1.1.0: Shop data is the page that was called Your data', async () => {
     await show(<SettingsScreen page="data" />, 'more');
@@ -117,10 +122,15 @@ describe('every Settings page opens the same way', () => {
     await show(<SettingsScreen />, 'more');
     const rows = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => r.querySelector('.row-tile'));
     const names = rows.map((r) => r.querySelector('.title')?.textContent);
-    for (const n of ['Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Your data', 'Shop data', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
+    for (const n of ['Sync server', 'Your data', 'Backups', 'Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Shop data', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
       expect(names, n).toContain(n);
-    // 1.1.0: Household sync and Backups are inside Your data
-    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours', 'Household sync', 'Backups']) expect(names).not.toContain(old);
+    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours', 'Household sync']) expect(names).not.toContain(old);
+    // 1.2.0: the Plenty apps' order (PLENTY-STANDARD §7): the server first, Your data and Backups, Restock's own
+    // pages, Notifications with Permissions straight under it, the look, privacy, Advanced, then help.
+    const order = ['Sync server', 'Your data', 'Backups', 'Shopping list', 'Notifications', 'Permissions', 'Make it yours', 'Accessibility', 'Privacy and sharing', 'Advanced', 'Help', 'Send feedback', 'About'];
+    const at = order.map((n) => names.indexOf(n));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(names.indexOf('Permissions')).toBe(names.indexOf('Notifications') + 1);
     const described = rows.filter((r) => r.querySelector('.small')).map((r) => r.querySelector('.title')?.textContent);
     expect(described.filter((n) => n !== 'Cards' && n !== 'Setup checklist')).toEqual([]);
   });

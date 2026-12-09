@@ -8826,3 +8826,31 @@ textarea.input {
   flex-direction: column;
   gap: 8px;
 }
+
+/* 1.2.0: About's version is a button that copies it (PLENTY-STANDARD §7); it keeps the tag's look, with room to tap */
+.about-copy {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 32px;
+  padding-inline: 12px;
+}
+
+/* 1.2.0: every ⓘ is at least 48 by 48 to tap (WCAG 2.2, PLENTY-STANDARD §12), without changing how it looks:
+   an invisible ring around it takes the tap too. */
+.more-i,
+.info-btn {
+  position: relative;
+}
+.more-i::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+.info-btn::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}

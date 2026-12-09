@@ -606,6 +606,10 @@ export class RestockIos extends WebPlugin {
   async syncCheckServer(o: { code: string }) {
     return sync.checkServer(o.code);
   }
+  /** 1.2.0 */
+  async serverHost() {
+    return sync.serverHost();
+  }
   async syncJoinServer3(o: { code: string; how: 'join' | 'bring' | 'leave' }) {
     this.wireSyncEvents();
     return sync.joinServer3(o.code, o.how);

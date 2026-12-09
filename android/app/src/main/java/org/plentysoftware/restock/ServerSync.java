@@ -98,7 +98,7 @@ final class ServerSync {
     }
 
     /** 0.19.0: what a phone still linked to its server the pre-0.14.0 way is told. */
-    static final String OLD_LINK = "This phone joined your Restock server before Restock 0.14.0. Leave the server here (Settings → Your data → Household sync), then join it again with a new code from an admin.";
+    static final String OLD_LINK = "This phone joined your Restock server before Restock 0.14.0. Leave the server here (Settings → Sync server), then join it again with a new code from an admin.";
 
     /** Forgets a server's notes (not the connection): its files are read and written afresh. */
     void clearNotes() throws Exception {
@@ -495,6 +495,8 @@ final class ServerSync {
                 if (hl.opt("empty") instanceof Boolean) o.put("empty", hl.getBoolean("empty"));
                 // 0.20.3: the server's version, so the screen can ask for one before 0.20.0 to be updated first.
                 if (hl.opt("version") instanceof String) o.put("version", hl.getString("version"));
+                // 1.2.0: Plenty Connect or a Restock server
+                o.put("host", hl.optString("host", "restock"));
             }
         }
         return o;

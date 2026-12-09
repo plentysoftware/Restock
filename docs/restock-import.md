@@ -8,7 +8,7 @@ from the prices your phones checked.
 It takes:
 
 - the file **Export everything (.json)** on the Shop data page downloads (from this server or another one), or
-- the **CSV files (.zip)** a phone makes (Settings → Your data → Backups → Export as spreadsheets (CSV); it reads `Products.csv` and `Prices.csv` from it), or
+- the **CSV files (.zip)** a phone makes (Settings → Your data → Export as spreadsheets (CSV); it reads `Products.csv` and `Prices.csv` from it), or
 - a file you make yourself in the same shape (below).
 
 Spreadsheets (.xlsx) can't be imported: save the CSV files or the JSON file instead.

@@ -13,19 +13,20 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '1.1.0',
-    about: 'Settings regrouped: Your data holds Household sync and Backups, and Shop data is what Restock learned from the shops.',
+    version: '1.2.0',
+    about: 'Sync server: Plenty Connect or a Restock server, with admin controls one tap away. Settings in the Plenty apps’ order.',
     changes: [
-      'Settings → Your data is how your data moves: Household sync and Backups are inside it now, each saying how it stands (who you sync with and when, and your last backup). The same name as in the Plenty apps.',
-      'What Restock has learned from the shops (your spending, prices over time and what’s stored) is now called Shop data, here and on your Restock server’s page.',
-      'Searching Settings finds whole pages too, by their name or what they cover: “spending” finds Shop data.',
-      'Server admin on an admin phone uses the server page’s names: Phones and admins, and Server settings.',
-      'Home’s search box says “Search or add something”, so it fits on a phone. The tour ends on Settings, on More, where it really is.',
-      'Up-to-date parts, and a full security and privacy check of the app and the server.',
+      'Settings → Sync server is at the top: pick Plenty Connect (recommended: one server for Restock and every Plenty app) or a Restock server, which keeps working as it always has. Phone sharing, a folder and Home Assistant are under Other ways to sync.',
+      'On an admin phone, the admin controls are right there on Sync server, named for the server they look after. A Restock server’s are all of them; Plenty Connect has its own app, so Restock only looks after its phones there.',
+      'Settings is in the same order as the Plenty apps: Sync server, Your data (export, import, your cards) and Backups as pages of their own, Restock’s own pages, Notifications with Permissions under it, then the look, privacy, Advanced and help.',
+      'Every Settings page has its own search bar.',
+      'Send feedback emails Plenty Software from your own email app, or opens GitHub. Ticking the box adds Restock’s version and your device, and shows exactly what it adds.',
+      'About: tap the version to copy it. Every ⓘ is bigger to tap.',
     ],
     inStores: [
-      'Settings → Your data holds Household sync and Backups, each saying how it stands. What Restock learned from the shops is now called Shop data.',
-      'Searching Settings finds whole pages too, by their name or what they cover.',
+      'Settings → Sync server: Plenty Connect or a Restock server, with the admin controls one tap away.',
+      'Settings in the same order as the Plenty apps, with a search bar on every page.',
+      'Send feedback emails Plenty Software, or opens GitHub.',
     ],
   },
 ];

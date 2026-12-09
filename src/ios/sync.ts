@@ -12,7 +12,7 @@ import { strToU8 } from 'fflate';
 import { syncDatabase } from '../lib/boot';
 import { deviceWord, IosUnavailable } from '../lib/platform';
 import { readPhoto, writePhoto } from '../lib/receiptFiles';
-import type { ServerCodeCheck, SyncInfo, SyncNowResult } from '../lib/sql/native';
+import type { ServerCodeCheck, ServerHost, SyncInfo, SyncNowResult } from '../lib/sql/native';
 import { signedText, signWithPkcs8, verifySig } from '../server-mode/crypto';
 import { ALL_TABS, AsyncSyncEngine, parseServerRow, parseTabs, sayAppVersion } from '../server-mode/engine';
 import type { Section } from '../shops';
@@ -428,6 +428,22 @@ export async function serverPoll(): Promise<{ received: number }> {
   return fresh ? { received: (await syncNow()).received } : { received: 0 };
 }
 
+/** 1.2.0: RestockNative.serverHost: what the joined server is (Plenty Connect or a Restock server), asked now. */
+export async function serverHost(): Promise<{ host: ServerHost | null; version: string | null; reached: string | null }> {
+  try {
+    const { house } = (await hub());
+    const i = await house.info();
+    const where = [...new Set([i.reached, i.home, i.away].filter((x): x is string => !!x))];
+    const h = where.length ? await house.health(where) : null;
+    if (!h) return { host: null, version: null, reached: null };
+    const host: ServerHost = h.host === 'connect' ? 'connect' : 'restock';
+    const v = host === 'connect' ? h.hostVersion : h.version;
+    return { host, version: typeof v === 'string' ? v : null, reached: typeof h._reached === 'string' ? h._reached : null };
+  } catch {
+    return { host: null, version: null, reached: null };
+  }
+}
+
 export async function checkServer(code: string): Promise<ServerCodeCheck> {
   const { house } = (await hub());
   const c = await house.check(code);
@@ -440,6 +456,7 @@ export async function checkServer(code: string): Promise<ServerCodeCheck> {
     house: c.house,
     empty: c.empty,
     ...(c.version ? { version: c.version } : {}),
+    ...(c.host ? { host: c.host } : {}),
     inHousehold: c.inHousehold || i.paired,
     // 0.15.0: the owner of a household on the Wi-Fi or in iCloud can bring it onto an empty server.
     ...(c.inHousehold || i.paired ? { isOwner: (await ownsBringable()), household: i.household ?? 'your household', members: i.members?.length ?? 0, sameHouse: false } : {}),

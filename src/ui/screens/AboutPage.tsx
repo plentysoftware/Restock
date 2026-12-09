@@ -8,6 +8,7 @@
 //   it, and "Tell me when there's an update"
 // - the App Store's copy: the App Store
 // Under it, the same links on every copy: what's new, the policies, the source code, reporting a problem.
+import { useState } from 'react';
 import { version } from '../../../package.json';
 import legal from '../../lib/legal.json';
 import { updateSettings } from '../../lib/settingsDraft';
@@ -88,6 +89,7 @@ function ext(title: string, sub: string, href: string) {
 
 export function AboutPage({ settings, onWhatsNew, onRead }: { settings: Settings; onWhatsNew: () => void; onRead: (doc: 'privacy' | 'disclaimer') => void }) {
   const source = updateSource();
+  const [copied, setCopied] = useState(false);
   const waiting = tellsAboutUpdates() ? updateWaiting(settings.updates, version) : undefined;
   const inner = (title: string, sub: string, onClick: () => void) => (
     <button className="row" onClick={onClick}>
@@ -98,11 +100,24 @@ export function AboutPage({ settings, onWhatsNew, onRead }: { settings: Settings
       <Icon name="chevron" size={18} />
     </button>
   );
+  const copyVersion = async () => {
+    try {
+      await navigator.clipboard.writeText(`Restock ${version}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // no clipboard here: the version is on screen
+    }
+  };
   return (
     <>
       <PageHero id="s-about" mark={<Logo size={56} />} lead="Restock">
         <span className="about-version">
-          <span className="tag normal">Version {version}</span>
+          {/* 1.2.0: tap the version to copy it (PLENTY-STANDARD §7) */}
+          <button type="button" className="tag normal about-copy" aria-label={`Version ${version}. Tap to copy`} onClick={() => void copyVersion()}>
+            {copied ? 'Copied' : `Version ${version}`}
+          </button>
+          <span className="small">Made by Plenty Software</span>
           <span className="small">{SOURCE_WORDS[source]}</span>
         </span>
       </PageHero>

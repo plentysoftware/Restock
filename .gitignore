@@ -17,3 +17,4 @@ tools/*/out/
 # The Restock server has its own repo (github.com/plentysoftware/restock-server). A copy here, or
 # the server web build (npm run build:server-web writes server/public/app), stays out of this one.
 /server/
+dist-connect/

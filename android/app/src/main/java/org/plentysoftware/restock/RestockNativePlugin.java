@@ -1745,6 +1745,37 @@ public class RestockNativePlugin extends Plugin {
         return out;
     }
 
+    /** 1.2.0: what the household's server is: Plenty Connect (with Restock inside it) or a Restock server. Never rejects. */
+    @PluginMethod
+    public void serverHost(PluginCall call) {
+        new Thread(() -> {
+            String host = null;
+            String version = null;
+            String reached = null;
+            try {
+                SyncHub hub = SyncHub.get(getContext());
+                java.util.List<String> where = new java.util.ArrayList<>();
+                for (String k : new String[] { "server_reached", "server_home", "server_away" }) {
+                    String v = hub.engine.meta(k);
+                    if (v != null && !v.isEmpty() && !where.contains(v)) where.add(v);
+                }
+                JSONObject hl = where.isEmpty() ? null : ServerFolder.health(where);
+                if (hl != null) {
+                    host = hl.optString("host", "restock");
+                    version = "connect".equals(host) ? hl.optString("hostVersion", "") : hl.optString("version", "");
+                    reached = hl.optString("_reached", "");
+                }
+            } catch (Exception ignored) {
+                // not known: the screen says nothing about it
+            }
+            JSObject r = new JSObject();
+            r.put("host", host);
+            r.put("version", version);
+            r.put("reached", reached);
+            call.resolve(r);
+        }, "restock-server-host").start();
+    }
+
     /** A scanned Add a phone code, checked: what it is and what this phone is in now (nothing is sent but a health check). */
     @PluginMethod
     public void syncCheckServer(PluginCall call) {

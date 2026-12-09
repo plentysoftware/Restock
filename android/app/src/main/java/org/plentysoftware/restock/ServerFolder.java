@@ -427,6 +427,20 @@ final class ServerFolder implements SyncFolder.Folder, ServerOffload.Remote {
                 if (r.status != 200) continue;
                 JSONObject o = new JSONObject(r.text());
                 o.put("_reached", a);
+                // 1.2.0: Plenty Connect runs Restock's own server inside it (the same /api/v3), so ask what it is.
+                o.put("host", "restock");
+                try {
+                    SyncDav.Response ab = SyncDav.request("GET", URI.create(a + "/api/v1/about"), new LinkedHashMap<>(), null, SyncDav.MAX_SMALL);
+                    if (ab.status == 200) {
+                        JSONObject about = new JSONObject(ab.text());
+                        if ("Plenty Connect".equals(about.optString("name", ""))) {
+                            o.put("host", "connect");
+                            o.put("hostVersion", about.optString("version", ""));
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // a Restock server: it has no such page
+                }
                 return o;
             } catch (Exception e) {
                 // the next address
@@ -463,10 +477,10 @@ final class ServerFolder implements SyncFolder.Folder, ServerOffload.Remote {
             if ("not-empty".equals(err)) throw new NotEmptyException(said);
             if ("device-taken".equals(err))
                 throw new SyncDav.Problem(said.isEmpty() ? "That phone is already on this server. Remove it on the server's Phones page first, then add it again." : said);
-            if ("invite".equals(err)) throw new SyncDav.Problem("That code isn't from this server. Ask an admin for a new one (Server admin → Add a phone or tablet, or the server's page).");
+            if ("invite".equals(err)) throw new SyncDav.Problem("That code isn't from this server. Ask an admin for a new one (Admin controls → Add a phone or tablet, or the server's page).");
             // 0.18.3: used and expired say which (a server from before 0.18.3 only says 410).
-            if ("used".equals(err)) throw new SyncDav.Problem(said.isEmpty() ? "That code was already used: each one adds one phone. Ask an admin for a new one (Server admin → Add a phone or tablet)." : said);
-            if ("expired".equals(err)) throw new SyncDav.Problem(said.isEmpty() ? "That code has run out (they last 10 minutes). Ask an admin for a new one (Server admin → Add a phone or tablet)." : said);
+            if ("used".equals(err)) throw new SyncDav.Problem(said.isEmpty() ? "That code was already used: each one adds one phone. Ask an admin for a new one (Admin controls → Add a phone or tablet)." : said);
+            if ("expired".equals(err)) throw new SyncDav.Problem(said.isEmpty() ? "That code has run out (they last 10 minutes). Ask an admin for a new one (Admin controls → Add a phone or tablet)." : said);
             if ("old-app".equals(err) || "update".equals(err)) throw new SyncDav.Problem(said.isEmpty() ? "Update Restock to join this server." : said);
             if (r.status == 410)
                 throw new SyncDav.Problem("That code has been used or has run out. Ask an admin for a new one (each code works once, for 10 minutes).");

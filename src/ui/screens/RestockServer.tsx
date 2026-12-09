@@ -34,9 +34,10 @@ import { askAdult } from './Sync';
 import { LeaveServerSheet, ServerCard, ShopDataStays, TAKE_BACK_NOTE } from './SyncServer';
 import { signInComputer } from './signInComputer';
 import { myRole, type Role } from '../../lib/serverPhones';
+import { askHost, CONNECT_FROM, HOST_NAME, keepHost, lastHost, type ServerHost } from '../../lib/serverHost';
 
 /**
- * Settings → Your data → Household sync → Restock server (0.9.3), and 0.9.4's server-first households: the
+ * Settings → Sync server → Restock server (0.9.3), and 0.9.4's server-first households: the
  * server is the house, and phones join it (docs/server-v3-design.md). Here a phone joins its server
  * (scan the code from the server's Add a phone page), picks what it shares, and can leave. An owner
  * phone on a 0.9.3-style server hands its household to the server from here.
@@ -67,7 +68,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Your data → Household sync → Resync).' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Sync server → Resync).' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };
@@ -359,7 +360,8 @@ function HouseCard({ info, onInfo }: { info: SyncInfo; onInfo: (i: SyncInfo) => 
           <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
             <strong style={{ fontSize: 17 }}>{label}</strong>
             <span className="small">
-              Your Restock server{info.household ? `, ${info.household}` : ''}
+              {lastHost()?.host === 'connect' ? 'Plenty Connect' : 'Your Restock server'}
+              {info.household ? `, ${info.household}` : ''}
               {phones ? ` · ${plural(phones, 'phone')}` : ''}
             </span>
           </span>
@@ -407,13 +409,16 @@ function HouseCard({ info, onInfo }: { info: SyncInfo; onInfo: (i: SyncInfo) => 
         <>
           <div className="eyebrow">You're an admin</div>
           <div className="card flush">
-            <button className="row" onClick={() => nav.push({ name: 'serverAdmin' })}>
+            {/* 1.2.0: inside Plenty Connect only Restock's phones are looked after here (the rest is on Plenty Connect's page) */}
+            <button className="row" onClick={() => nav.push(lastHost()?.host === 'connect' ? { name: 'serverAdmin', page: 'phones' } : { name: 'serverAdmin' })}>
               <Icon name="shield" size={18} />
               <span className="grow">
                 <span className="title" style={{ fontSize: 15 }}>
-                  Server admin
+                  {lastHost()?.host === 'connect' ? 'Phones syncing Restock' : 'Admin controls'}
                 </span>
-                <span className="small">Phones and admins, the passphrase, backups and server settings</span>
+                <span className="small">
+                  {lastHost()?.host === 'connect' ? 'Add a phone, or stop one syncing' : 'Phones and admins, the passphrase, backups and server settings'}
+                </span>
               </span>
               <Icon name="chevron" size={18} />
             </button>
@@ -536,7 +541,7 @@ function SharesEditor({ info, onInfo }: { info: SyncInfo; onInfo: (i: SyncInfo) 
 /** 0.18.3: codes already joined with from the first screen (never tried twice). */
 const USED_CODES = new Set<string>();
 
-export function RestockServerScreen({ code: scanned, fromSetup }: { code?: string; fromSetup?: boolean } = {}) {
+export function RestockServerScreen({ code: scanned, fromSetup, want }: { code?: string; fromSetup?: boolean; /** 1.2.0: the one picked on the Sync server page */ want?: ServerHost } = {}) {
   useSettingsDraft(); // 0.9.5 (save): what this phone shares waits for Save settings
   const nav = useNav();
   const settings = useSettings();
@@ -581,6 +586,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
         return;
       }
       setInfo(r);
+      void askHost(); // 1.2.0: Plenty Connect or a Restock server, for the Sync server page
       if (r.member) {
         // The household already lives on this server: connected as the member it is, sharing what it shares.
         const s = await RestockNative.syncNow();
@@ -599,10 +605,10 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
         const next = fromSetup
           ? () => {
               // 0.18.3: joined from the first screen: Home, with the first price check on its way (it had
-              // stayed on this screen). What the phone shares is here, in Settings → Your data → Household sync, when wanted.
+              // stayed on this screen). What the phone shares is here, in Settings → Sync server, when wanted.
               nav.pop();
               nav.setTab('home');
-              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Your data → Household sync → Restock server.`);
+              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Sync server → Restock server.`);
             }
           : () => setJoined({ label: r.label, houseName: r.houseName });
         const o = await restoreOffer();
@@ -651,6 +657,9 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
     // 0.20.3: a server from before 0.20.0 isn't joined (as it turns away phones that old).
     if (check.version && appTooOld(check.version)) return setError(oldServerWords(check.version));
     const at = where[0] ?? 'your server';
+    // 1.2.0: Plenty Connect or a Restock server: the same joining, named for what it is
+    if (check.host) keepHost({ host: check.host });
+    const kind = check.host === 'connect' ? 'Plenty Connect' : 'server';
     if (check.inHousehold && check.sameHouse) {
       return run('Connecting to your server…', async () => {
         setInfo(await RestockNative.syncJoinHouse());
@@ -658,10 +667,10 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
       });
     }
     if (check.inHousehold) return setChoice({ check, code: out.code, where: at });
-    const sure = await confirmAction(`Join ${check.house ? `${check.house}'s server` : `the server at ${at}`}?`, {
+    const sure = await confirmAction(`Join ${check.house ? `${check.house}'s ${kind}` : `the ${kind} at ${at}`}?`, {
       detail:
         (where[1] ? `Away from home: ${where[1]}. ` : '') +
-        "This phone joins the server's house. Next you pick what it shares; until then only groceries. Only join a server you or your household run.",
+        `This phone joins the ${kind === 'server' ? "server's" : "Plenty Connect's"} house. Next you pick what it shares; until then only groceries. Only join a ${kind === 'server' ? 'server' : 'Plenty Connect'} you or your household run.`,
       action: 'Join',
       danger: false,
     });
@@ -671,14 +680,26 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
   const connectHouse = () =>
     run('Connecting to your server…', async () => {
       setInfo(await RestockNative.syncJoinHouse());
+      void askHost();
       nav.toast('Connected to your server');
     });
 
   const v3 = !!info?.server && info.serverApi === 3;
+  // 1.2.0: the joined server's kind, or (not joined yet) the one picked on the Sync server page
+  const connect = info?.server ? lastHost()?.host === 'connect' : want === 'connect';
   return (
     <div className="screen">
-      <TopBar title={joined ? 'Join your server' : v3 ? serverName(info) : 'Restock server'} />
-      <PageHero icon="server" tone="slate" lead={joined ? 'Join your server' : v3 ? serverName(info) : 'Restock server'} sub="Your own Restock server: a computer at home that keeps your household in sync, at home and away." />
+      <TopBar title={joined ? 'Join your server' : v3 ? serverName(info) : HOST_NAME[connect ? 'connect' : 'restock']} />
+      <PageHero
+        icon="server"
+        tone={connect ? 'green' : 'slate'}
+        lead={joined ? 'Join your server' : v3 ? serverName(info) : HOST_NAME[connect ? 'connect' : 'restock']}
+        sub={
+          connect
+            ? 'Plenty Connect: your household’s own server for every Plenty app, with Restock inside it. It keeps your household in sync, at home and away.'
+            : 'Your own Restock server: a computer at home that keeps your household in sync, at home and away.'
+        }
+      />
 
       {!syncAvailable() && <NotHereBanner title="The Restock server works in the Android app" />}
 
@@ -735,6 +756,30 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
               </button>
             </div>
           )}
+          {connect ? (
+            <div className="card" style={{ gap: 8 }}>
+              <span className="eyebrow" style={{ margin: 0 }}>
+                Recommended
+              </span>
+              <strong style={{ fontSize: 17 }}>Plenty Connect</strong>
+              <span className="small">
+                One server for Restock and every Plenty app. Phones join it, and it syncs around the clock, at home and away.{' '}
+                <More title="Plenty Connect">
+                  <p>
+                    Plenty Connect runs Restock&rsquo;s own server inside it, so Restock does everything here that it does with a Restock server: sync, Home
+                    Assistant and each phone&rsquo;s backup. It needs Plenty Connect {CONNECT_FROM} or newer, with Restock turned on. Still no account, and the makers
+                    of Restock never see any of it.
+                  </p>
+                </More>
+              </span>
+              <button className="btn primary" disabled={!syncAvailable() || !!working} onClick={() => void scan()}>
+                <Icon name="scan" size={18} /> Scan the code from Plenty Connect
+              </button>
+              <span className="small">
+                <Brief title="Getting a code">On Plenty Connect&rsquo;s page or app, turn on Restock, then Restock → Add a phone or tablet. Each code works once, for 10 minutes.</Brief>
+              </span>
+            </div>
+          ) : (
           <div className="card" style={{ gap: 8 }}>
             {/* 0.13.2: not "Recommended" any more: it's for households that run a server */}
             <span className="eyebrow" style={{ margin: 0 }}>
@@ -748,6 +793,7 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
             </button>
             <span className="small"><Brief title="Getting a code">On a computer, open your server's page, sign in and choose Add a phone. Each code works once, for 10 minutes.</Brief></span>
           </div>
+          )}
           {/* 0.14.0: the server is another copy, never the only one. */}
           <div className="card" style={{ gap: 6 }}>
             <strong>Your data stays on this {deviceWord()} too</strong>
@@ -757,13 +803,23 @@ export function RestockServerScreen({ code: scanned, fromSetup }: { code?: strin
           </div>
           <div className="card" style={{ gap: 6 }}>
             <strong>Don't have a server yet?</strong>
-            <span className="small">
-              One <code>docker run</code> command sets it up on a NAS or home server, or install it as an app in Home Assistant:{' '}
-              <a href="https://github.com/plentysoftware/restock-server" target="_blank" rel="noreferrer">
-                how to set up a Restock server
-              </a>
-              .
-            </span>
+            {connect ? (
+              <span className="small">
+                Plenty Connect runs on a NAS or home server with Docker:{' '}
+                <a href="https://github.com/plentysoftware/plenty-connect" target="_blank" rel="noreferrer">
+                  how to set up Plenty Connect
+                </a>
+                .
+              </span>
+            ) : (
+              <span className="small">
+                One <code>docker run</code> command sets it up on a NAS or home server, or install it as an app in Home Assistant:{' '}
+                <a href="https://github.com/plentysoftware/restock-server" target="_blank" rel="noreferrer">
+                  how to set up a Restock server
+                </a>
+                .
+              </span>
+            )}
           </div>
         </>
       )}

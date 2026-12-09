@@ -404,7 +404,7 @@ function Welcome({ onSetUp, onImport, onJoin, onA11y }: { onSetUp: () => void; /
           {/* 0.18.3: the three ways in: Set up, Join a home server (its code, or another phone's), and
               Import from backup (a file, or straight from another phone's code: ImportSheet). */}
           <button className="welcome-restore" onClick={onJoin}>
-            Join a home server
+            Join your sync server
           </button>
           <button className="welcome-restore" onClick={onImport}>
             Import from backup
@@ -598,7 +598,7 @@ function SyncTile() {
       {ios && (
         <div className="row">
           <span className="grow">
-            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Your data → Household sync.</span>
+            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Sync server.</span>
           </span>
         </div>
       )}
@@ -1221,8 +1221,8 @@ export function Onboarding() {
               <strong>Share with your household again?</strong>
               <span className="small">
                 {serverJoin === 'ask'
-                  ? 'The backup has your Restock server, without a code to join it. Ask an admin for one (Server admin → Add a phone or tablet), then scan it here.'
-                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Your data → Household sync → Add a phone there)."}
+                  ? 'The backup has your Restock server, without a code to join it. Ask an admin for one (Admin controls → Add a phone or tablet), then scan it here.'
+                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Sync server → Add a phone there)."}
               </span>
               <button
                 className="btn small"
