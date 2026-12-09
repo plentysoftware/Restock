@@ -140,6 +140,11 @@ export interface PriceReading {
   onlinePrice?: number;
   /** 0.20.0: this reading is shown at its online price (lib/onlineOnly.ts: the shop's switch is on). Never stored. */
   onlineOnly?: boolean;
+  /**
+   * 1.3.0: this was a special from an earlier sale week, shown at the shop's full price instead
+   * (lib/staleSpecials.ts). Never stored.
+   */
+  hidSpecial?: boolean;
 }
 
 /** A shop receipt kept in Restock (the Receipts add-on). The photo lives in Restock's private storage, not the phone's photos. */

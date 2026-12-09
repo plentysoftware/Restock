@@ -4,11 +4,13 @@ import { buildCatalogue } from './myCatalogue';
 import { ownSpecials } from './ownSpecials';
 import { seenSpecials } from './seen';
 import { cachedSpecials } from './specials';
+import { specialsCountFrom } from './staleSpecials';
 import { specialsWeekStart, type Recommendation } from './verdict';
 
 /** The phone's own calendar day a specials week starts on ("2026-11-11"). */
-export const weekDay = (ms = Date.now()) => {
-  const d = new Date(specialsWeekStart(ms));
+export const weekDay = (ms = Date.now(), chain?: string) => {
+  // 1.3.0: a shop with its own rule (Coles and Woolworths' sale week, Aldi's 7 days: staleSpecials.ts)
+  const d = new Date((chain !== undefined ? specialsCountFrom(chain, ms) : undefined) ?? specialsWeekStart(ms));
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
@@ -22,11 +24,10 @@ export async function ownCounts(recs: Recommendation[], chains: string[], entrie
   const lists: Record<string, StoreProduct[]> = {};
   for (const l of await cachedSpecials()) lists[l.chain] = l.items;
   const lines = entries.some((e) => !e.checked && !e.groupId && e.product?.storeProductId);
-  const since = weekDay();
   const out = new Map<string, number>();
   for (const chain of chains) {
     const page = cat.pages.find((p) => p.chain === chain && p.kind === 'sales');
-    const seen = lines ? await seenSpecials(chain, since).catch(() => []) : [];
+    const seen = lines ? await seenSpecials(chain, weekDay(Date.now(), chain)).catch(() => []) : [];
     out.set(chain, ownSpecials(page?.deals ?? [], lines ? (lists[chain] ?? []) : [], seen, entries).length);
   }
   return out;

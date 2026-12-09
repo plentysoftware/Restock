@@ -158,7 +158,8 @@ describe('0.12.8: shops that stopped working', () => {
   it('Try again tests that one shop and says what happened', () => {
     expect(unblock).toMatch(/export function TryAgain/);
     expect(unblock).toMatch(/Checking \$\{name\}…/);
-    expect((home.match(/<TryAgain /g) ?? []).length).toBe(4);
+    // 1.3.0: and the small "specials are hidden" notice (staleSpecials.ts)
+    expect((home.match(/<TryAgain /g) ?? []).length).toBe(5);
   });
   it('a page that opened but could not be read is not called blocked', async () => {
     const { resultOf, tryAgainWords } = await import('./Unblock');

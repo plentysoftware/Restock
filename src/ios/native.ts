@@ -610,7 +610,22 @@ export class RestockIos extends WebPlugin {
   async serverHost() {
     return sync.serverHost();
   }
-  async syncJoinServer3(o: { code: string; how: 'join' | 'bring' | 'leave' }) {
+  /** 1.3.0: Plenty Connect, joined with its QR code or a typed code (lib/connectJoin.ts). No family door on iPhones. */
+  async connectPreview(o: { link?: string; address?: string; code?: string }) {
+    return sync.connectPreview(o);
+  }
+  async connectJoin(o: { link?: string; address?: string; code?: string; pkg?: string; device?: string; name?: string }) {
+    return sync.connectJoin(o);
+  }
+  async connectFamily() {
+    return {};
+  }
+  async openPlentyConnect(o: { web?: string }): Promise<{ opened: 'app' | 'web' | 'none' }> {
+    if (!o.web || !/^https?:\/\//i.test(o.web)) return { opened: 'none' };
+    window.open(o.web, '_blank');
+    return { opened: 'web' };
+  }
+  async syncJoinServer3(o: { code: string; how: 'join' | 'bring' | 'leave'; connect?: boolean }) {
     this.wireSyncEvents();
     return sync.joinServer3(o.code, o.how);
   }

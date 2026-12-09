@@ -5,6 +5,14 @@
          goes into Android's cloud backup or onto a new phone in a phone-to-phone transfer
          (allowBackup="false" alone doesn't stop the transfer on Android 12 and later; the
          data extraction rules do). -->
+    <!-- 1.3.0: Plenty Connect with the Plenty family (PlentyFamily). "signature": only apps signed with the same key
+         (Restock and the Plenty apps share it) get it. Declared the same way in every Plenty app. -->
+    <permission
+        android:name="org.plentysoftware.permission.FAMILY"
+        android:label="Plenty Apps"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="org.plentysoftware.permission.FAMILY" />
+
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
@@ -339,6 +347,13 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <!-- 1.3.0: the door other Plenty apps use (PlentyFamily.Door): are you joined, join with this code, the phone left
+             Plenty Connect. call() checks the permission and the caller's signature itself. -->
+        <provider
+            android:name=".PlentyFamily$Door"
+            android:authorities="${applicationId}.plentyconnect"
+            android:exported="true"
+            android:permission="org.plentysoftware.permission.FAMILY" />
     </application>
 
     <!-- Permissions -->
@@ -372,5 +387,28 @@
         </intent>
         <!-- 0.10.7: "Search with Google Lens" checks the Google app is on the phone before handing it a photo. -->
         <package android:name="com.google.android.googlequicksearchbox" />
+        <!-- 1.3.0: Plenty Connect with the Plenty family (PlentyFamily): the apps Restock may ask "are you joined?", and the Plenty Connect app to open -->
+        <package android:name="org.plentysoftware.connect" />
+        <package android:name="org.plentysoftware.talk" />
+        <package android:name="org.plentysoftware.phone" />
+        <package android:name="org.plentysoftware.messages" />
+        <package android:name="org.plentysoftware.contacts" />
+        <package android:name="org.plentysoftware.calendar" />
+        <package android:name="org.plentysoftware.notes" />
+        <package android:name="org.plentysoftware.todo" />
+        <package android:name="org.plentysoftware.budget" />
+        <package android:name="org.plentysoftware.maps" />
+        <package android:name="org.plentysoftware.clock" />
+        <package android:name="org.plentysoftware.recorder" />
+        <package android:name="org.plentysoftware.wallet" />
+        <package android:name="org.plentysoftware.music" />
+        <package android:name="org.plentysoftware.recipes" />
+        <package android:name="org.plentysoftware.files" />
+        <package android:name="org.plentysoftware.warranty" />
+        <package android:name="org.plentysoftware.gallery" />
+        <package android:name="org.plentysoftware.plants" />
+        <package android:name="org.plentysoftware.mail" />
+        <package android:name="org.plentysoftware.weather" />
+        <package android:name="org.plentysoftware.pricetracker" />
     </queries>
 </manifest>

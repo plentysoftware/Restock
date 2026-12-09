@@ -35,6 +35,7 @@ import { webLink } from '../../lib/site';
 import { getSettings } from '../../lib/db';
 import { activeSections, SECTION_NAMES, type Section } from '../../shops';
 import { HA_MORE_MAX, type HaMore } from '../../lib/haSync';
+import { lastHost } from '../../lib/serverHost';
 
 /** 1.0.2: the lists as they'll be once saved: the first one, its tab ('' = sorted for you), and the others. */
 interface Lists {
@@ -91,6 +92,8 @@ function ServerLinks({ house: raw }: { house: HaHouse }) {
 export function InHouse({ house, saved }: { house: HaHouse; saved: boolean }) {
   const nav = useNav();
   const server = house.name ? `your server, ${house.name}` : 'your server';
+  // 1.3.0: on Plenty Connect, its own Home Assistant link (the to-do list an admin ticked there) is used
+  const connect = lastHost()?.host === 'connect';
   const remove = async () => {
     const ok = await confirmAction('Remove the token from this phone?', {
       detail: "In a server household this phone doesn't use it. To stop the token working altogether, delete it in Home Assistant too (your profile → Security).",
@@ -103,7 +106,17 @@ export function InHouse({ house, saved }: { house: HaHouse; saved: boolean }) {
   return (
     <div className="screen">
       <TopBar title="Home Assistant" />
-      {pageState({ house }) === 'server' ? (
+      {connect ? (
+        <div className={`banner ${house.serverRuns ? 'green' : 'grey'}`} role="status" style={{ gap: 8 }}>
+          <strong>{house.serverRuns ? 'Linked through Plenty Connect' : 'Set it up in Plenty Connect'}</strong>
+          <span style={{ fontSize: 13 }}>
+            {house.serverRuns
+              ? 'Plenty Connect keeps your shopping list in step with the Home Assistant to-do list an admin picked there, for every phone. Nothing to set up here.'
+              : 'Home Assistant is linked once, in Plenty Connect, for every phone: on its page or in its app, connect Home Assistant and pick the to-do list for Restock.'}
+          </span>
+          <ServerLinks house={house} />
+        </div>
+      ) : pageState({ house }) === 'server' ? (
         <div className="banner grey" role="status" style={{ gap: 8 }}>
           <strong>Home Assistant is handled by {server}</strong>
           <span style={{ fontSize: 13 }}>Your server keeps one Home Assistant shopping list for every phone. Nothing to set up here.{' '}<More title="Home Assistant on your server"><p>Every phone and browser on your server shares one Home Assistant shopping list. Your server keeps it in step all the time, so there’s

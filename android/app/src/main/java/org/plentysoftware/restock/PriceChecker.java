@@ -776,6 +776,9 @@ final class PriceChecker {
         double weekSaving = 0;
         // Shops switched off since a price was saved don't count (verdict.ts shopsOn).
         Set<String> shopsOn = enabledShops(settings);
+        // 1.3.0: last week's specials stop counting by your shops' state's clock (staleSpecials.ts)
+        JSONObject area = settings.optJSONObject("area");
+        java.time.ZoneId shopZone = Deals.zoneOfArea(area == null ? null : area.optString("label", null));
         try (Cursor c = db.rawQuery("SELECT id, name, usual_product_id, same_product_ids, alt_product_ids, threshold_pct, alert_level, allow_bulk, "
             + (hasSection ? "section" : "'pantry'") + ", " + (hasTarget ? "target_price" : "NULL") + ", " + (hasMulti ? "allow_multi" : "1") + " FROM items", null)) {
             while (c.moveToNext()) {
@@ -785,7 +788,7 @@ final class PriceChecker {
                     ids(c.getString(3)), ids(c.getString(4)), c.isNull(5) ? null : c.getDouble(5), c.getString(6),
                     c.isNull(7) || c.getInt(7) == 1);
                 item.allowMulti = c.isNull(10) || c.getInt(10) == 1;
-                Deals.Recommendation rec = Deals.recommend(item, products, readings, cardChains, nowMs, shopsOn);
+                Deals.Recommendation rec = Deals.recommend(item, products, readings, cardChains, nowMs, shopsOn, shopZone);
                 // On special this week, for the Wednesday summary (whatever the item's alert setting).
                 Deals.Option onSale = Deals.dealOption(rec);
                 if (onSale != null && onSale.price != null && onSale.stats.current != null && onSale.stats.current.special) {

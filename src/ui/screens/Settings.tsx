@@ -12,6 +12,7 @@ import type { BackupSummary } from '../../lib/backup';
 import { shareCsv } from '../../lib/csvExport';
 import { RestockNative } from '../../lib/sql/native';
 import { syncInfo, type SyncInfo } from '../../lib/sync';
+import { lastHost } from '../../lib/serverHost';
 import { isNative } from '../../stores/http';
 import { allCards, allGiftCards, eraseEverything, priceHistorySpan } from '../../lib/db';
 import { sharedOn } from '../../lib/priceShare';
@@ -313,8 +314,14 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   // 0.9.3: Home Assistant's row says whether it's on for this phone, or which phone does it.
   const ha = useLive(getHaConfig, []);
   const haWho = useLive(haPhone, []);
+  // 1.3.0: on Plenty Connect, Home Assistant is Plenty Connect's (the to-do list an admin ticked there)
+  const onConnect = !!haWho?.house && lastHost()?.host === 'connect';
   const haSummary =
-    haWho?.inHousehold && haWho.device && !haWho.mine
+    onConnect
+      ? haWho?.house?.serverRuns
+        ? 'Linked through Plenty Connect'
+        : 'Set it up in Plenty Connect, for every phone'
+      : haWho?.inHousehold && haWho.device && !haWho.mine
       ? `Syncs through ${phoneLabel(haWho.name)}`
       : ha?.enabled
         ? `On for this phone · ${ha.entity}`

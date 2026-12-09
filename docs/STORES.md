@@ -192,7 +192,7 @@ any source, not just Play:
 - **Description:** "Restock keeps your pantry and shopping list, and the prices at the
   supermarkets you use, on your phone. It tells you when something you buy is a good price, what's
   on special, and which shop is cheapest for your list. Share it with your household through iCloud
-  Drive, your own Wi-Fi or your own Restock server: no account, nothing kept by anyone else. Free,
+  Drive, your own Wi-Fi, your own Plenty Connect or your own Restock server: no account, nothing kept by anyone else. Free,
   open source, no ads."
   Check that every word is still true when you submit, and leave out anything that isn't in that
   version yet.

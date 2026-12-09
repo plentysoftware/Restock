@@ -5,6 +5,7 @@ import type { StoreProduct } from '../stores/types';
 import { render } from '../stores/web';
 import { woolworthsHalfPrice } from '../stores/woolworths';
 import { getKV, putKV } from './db';
+import { specialStillGood } from './staleSpecials';
 
 // This week's half-price specials at Woolworths and Coles, for the Specials page. Kept for 12
 // hours, since the lists only change on Wednesdays. Aldi's Special Buys are a page of their own,
@@ -15,6 +16,8 @@ export interface SpecialsList {
   items: StoreProduct[];
   error?: string;
   at: string;
+  /** 1.3.0: the list was from an earlier sale week, so it's emptied (thisWeeks). */
+  stale?: boolean;
 }
 
 const KEY = 'specials';
@@ -78,13 +81,22 @@ const FAKE: StoreProduct[] = [
 ];
 
 /** 0.12.3: the last half-price lists fetched, however old (Home counts from them without asking the shops). */
-export async function cachedSpecials(): Promise<SpecialsList[]> {
-  return (await getKV<SpecialsList[]>(KEY).catch(() => undefined)) ?? [];
+export async function cachedSpecials(now = Date.now()): Promise<SpecialsList[]> {
+  return thisWeeks((await getKV<SpecialsList[]>(KEY).catch(() => undefined)) ?? [], now);
+}
+
+/**
+ * 1.3.0: a shop's list from an earlier sale week is emptied (staleSpecials.ts): it can't be checked this
+ * week (Woolworths down, no signal), and last week's half-price items may be full price now.
+ */
+export function thisWeeks(lists: SpecialsList[], now = Date.now()): SpecialsList[] {
+  return lists.map((l) => (l.items.length && !specialStillGood(l.chain, l.at, now) ? { ...l, items: [], stale: true } : l));
 }
 
 export async function loadSpecials(fresh = false): Promise<SpecialsList[]> {
-  const cached = fresh ? undefined : await getKV<SpecialsList[]>(KEY).catch(() => undefined);
-  if (cached?.length && cached.every((l) => Date.now() - Date.parse(l.at) < FRESH)) return cached;
+  const saved = await getKV<SpecialsList[]>(KEY).catch(() => undefined);
+  const cached = fresh ? undefined : saved;
+  if (cached?.length && cached.every((l) => Date.now() - Date.parse(l.at) < FRESH)) return thisWeeks(cached);
   const at = new Date().toISOString();
   if (import.meta.env.VITE_FAKE_STORES === '1') {
     return (['woolworths', 'coles'] as const).map((chain) => ({ chain, items: FAKE.filter((p) => p.chain === chain), at }));
@@ -103,7 +115,9 @@ export async function loadSpecials(fresh = false): Promise<SpecialsList[]> {
       }
     }),
   );
-  if (lists.some((l) => l.items.length)) await putKV(KEY, lists).catch(() => undefined);
-  return lists;
+  // 1.3.0: a shop that couldn't be reached keeps its saved list while that's still this week's.
+  const kept: SpecialsList[] = lists.map((l): SpecialsList => (l.error ? ({ ...(saved?.find((c) => c.chain === l.chain && c.items.length) ?? l), error: l.error }) : l));
+  if (kept.some((l) => l.items.length)) await putKV(KEY, kept.map(({ stale: _s, error: _e, ...l }) => (l.items.length ? l : { ...l, ...(_e ? { error: _e } : {}) }))).catch(() => undefined);
+  return thisWeeks(kept);
 }
 

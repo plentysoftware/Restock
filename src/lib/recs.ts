@@ -8,6 +8,7 @@ import { recommend, type Recommendation } from './verdict';
 import { processShelf, shelfNotes, type ShelfWatch } from './shelfWatch';
 import { changeCount, poke } from './live';
 import { noteSpeed } from './speedLog';
+import { setShopZone, zoneOfArea } from './staleSpecials';
 
 /**
  * The shops whose prices count (0.9.0): the ones switched on, on a tab that's switched on, and the
@@ -141,6 +142,8 @@ export function resetRecsForTests(): void {
 /** Work out the recommendation for every pantry item. */
 async function workOutRecommendations(): Promise<Recommendation[]> {
   const [groups, cards, settings] = await Promise.all([allGroups(), cardChains(), getSettings()]);
+  // 1.3.0: the sale week is your shops' state's (staleSpecials.ts), from the area you shop in.
+  setShopZone(zoneOfArea(settings.area?.label));
   const ids = [...new Set(groups.flatMap(groupProductIds))];
   const [productRows, shelfReadings] = await Promise.all([getProducts(ids), readingsFor(ids)]);
   // 0.20.0: where a shop's online-only specials are switched on, today's price there is its online one (lib/onlineOnly.ts).

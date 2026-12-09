@@ -108,6 +108,17 @@ function wallToInstant(day: Day, minute: number, zone: string | undefined): numb
 
 const localDayOf = (ms: number, zone: string | undefined) => parts(ms, zone).day;
 
+/**
+ * 1.3.0: midnight at the start of the week (`weekday`: 0 Sunday … 3 Wednesday) that `ms` is in, as the
+ * clocks read in `zone` (the device's own when left out). Daylight saving is the zone's: a Wednesday
+ * starts at its own midnight in Sydney and in Brisbane. Used by staleSpecials.ts for the sale week.
+ */
+export function zoneWeekStart(ms: number, zone: string | undefined, weekday = 3): number {
+  const p = parts(ms, zone);
+  const back = (p.weekday + 7 - weekday) % 7;
+  return wallToInstant(dayFromEpoch(epochDay(p.day) - back), 0, zone);
+}
+
 function checksOn(plan: CheckPlan, day: Day): boolean {
   const days = planDays(plan);
   if (days) return days.includes((epochDay(day) + 4) % 7);

@@ -61,7 +61,7 @@ export function ShopCatalogueScreen({ chain }: { chain: StoreChain }) {
     const section: Section = catalogueShops(settings).find((g) => g.chains.includes(chain))?.section ?? 'pantry';
     const page = buildCatalogue(recs, [chain]).pages.find((p) => p.chain === chain && p.kind === 'sales');
     const lines = [...listLineKeys(entries)].some((k) => k.startsWith(`${chain}|`));
-    const seen = lines ? await seenSpecials(chain, weekDay()).catch(() => []) : [];
+    const seen = lines ? await seenSpecials(chain, weekDay(Date.now(), chain)).catch(() => []) : [];
     const listed = new Set(entries.filter((e) => !e.checked && e.groupId).map((e) => e.groupId!));
     return { section, deals: page?.deals ?? [], doubts: doubtfulDeals(recs, chain, page?.deals ?? []), seen, listed, entries, lines };
   }, [chain]);
