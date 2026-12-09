@@ -1,0 +1,1 @@
+Join Plenty Connect with no QR code when the phone is already on it (needs Plenty Connect 0.22.0). Settings in the Plenty apps' order: Plenty Connect first, Other ways to sync under it. A recycle bin: deletes wait 30 days. The settings cog is back on Home. Reset to default in Make it yours. Cards kept out of screenshots.

@@ -9,7 +9,8 @@ import { RestockNative } from '../../lib/sql/native';
 import { pickSimple, leaveSimple } from '../../lib/simple';
 import { NAVY, textOn } from '../../lib/theme';
 import { isNative } from '../../stores/http';
-import type { Settings } from '../../types';
+import { DEFAULT_SETTINGS, type Settings } from '../../types';
+import { confirmAction } from '../../lib/confirm';
 import { Brief, Icon, LogoDrawing, More, ThemePicker } from '../components';
 import { useNav } from '../nav';
 import { useOpenSettingsPage } from '../settingsSide';
@@ -253,8 +254,38 @@ export function LookSettings({ settings }: { settings: Settings }) {
           </span>
         </div>
       </details>
+      {/* 1.4.0: back to Restock's own look in one tap: the default theme, navy, gold and green, true black in dark
+          mode and the icon that matches. Animations and accessibility stay as they are. */}
+      <button type="button" className="btn look-reset" disabled={iconBusy || isDefaultLook(settings)} onClick={() => void resetLook()}>
+        <Icon name="refresh" size={18} />
+        Reset to default
+      </button>
     </div>
   );
+
+  async function resetLook() {
+    const ok = await confirmAction('Reset to the default look?', {
+      detail: 'The default theme: navy, gold and green, true black in dark mode, light or dark as your phone is, and the app icon to match. Your animations and accessibility settings stay as they are.',
+      action: 'Reset',
+      danger: false,
+    });
+    if (!ok) return;
+    const base = simple ? leaveSimple(settings) : { look: settings.look, a11y: settings.a11y };
+    const { accent: _a, bar: _b, band: _c, black: _d, icon: _e, iconPicked: _f, ...rest } = base.look;
+    await updateSettings({ ...base, theme: DEFAULT_SETTINGS.theme, look: { ...rest, style: 'australia', icon: DEFAULT_SETTINGS.look.icon } });
+    if (isNative() && look.icon !== DEFAULT_SETTINGS.look.icon) {
+      await afterSave('icon', async () => {
+        await RestockNative.setAppIcon({ id: nearestIcon(AUS_GREEN).id }).catch(() => undefined);
+      });
+    }
+    nav.toast('Back to the default look');
+  }
+}
+
+/** 1.4.0: the look is Restock's own already (nothing for Reset to default to do). */
+function isDefaultLook(s: Settings): boolean {
+  const l = s.look;
+  return l.style !== 'simple' && !l.accent && !l.bar && !l.band && l.black !== false && l.icon === DEFAULT_SETTINGS.look.icon && s.theme === DEFAULT_SETTINGS.theme;
 }
 
 /** 0.18.1: picking Simple with the photo reader downloaded: say it's kept, and where it can go. */

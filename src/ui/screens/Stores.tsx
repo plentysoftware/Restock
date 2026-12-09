@@ -178,7 +178,7 @@ function NearbyFinder({ settings, section, only }: { settings: Settings; section
     const ok = await askPermission('location');
     if (ok !== 'granted') {
       setBusy(undefined);
-      return setError("Location isn't allowed. Search by suburb or postcode instead, or allow it in Settings → Privacy and sharing → Permissions.");
+      return setError("Location isn't allowed. Search by suburb or postcode instead, or allow it in Settings → Permissions.");
     }
     setBusy('Working out roughly where you are…');
     try {

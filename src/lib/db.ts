@@ -1177,7 +1177,8 @@ export interface Snapshot {
 
 export async function snapshot(): Promise<Snapshot> {
   // 0.15.2: how far this phone's price check has got isn't part of a backup (checkProgress.ts).
-  const kvRows = await sql().query<{ key: string; value: string }>("SELECT key, value FROM kv WHERE key != 'checkProgress'");
+  // 1.4.0: nor is the recycle bin (bin.ts): it's this phone's own, for 30 days.
+  const kvRows = await sql().query<{ key: string; value: string }>("SELECT key, value FROM kv WHERE key NOT IN ('checkProgress', 'recycleBin', 'recycleBinTold')");
   return {
     products: await allProducts(),
     groups: await allGroups(),

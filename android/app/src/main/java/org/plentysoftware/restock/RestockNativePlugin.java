@@ -1098,6 +1098,22 @@ public class RestockNativePlugin extends Plugin {
 
     // ---------- 0.6.0: app icon colour, widgets ----------
 
+    /** 1.4.0: card numbers, PINs and barcodes: kept out of screenshots, recordings and the recent-apps preview. */
+    @PluginMethod
+    public void setSecure(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        android.app.Activity a = getActivity();
+        if (a == null) {
+            call.resolve();
+            return;
+        }
+        a.runOnUiThread(() -> {
+            if (on) a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            else a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void setAppIcon(PluginCall call) {
         boolean ok = AppIcons.set(getContext(), call.getString("id", "green"));
@@ -1160,6 +1176,11 @@ public class RestockNativePlugin extends Plugin {
             boolean search = via != null && via.getClassName().endsWith(".SearchShops");
             a.put("action", search ? "search" : "share");
             a.put("text", ((subject != null && (text == null || !text.contains(subject))) ? subject + " " : "") + (text == null ? "" : text));
+            return a;
+        }
+        // 1.4.0: Android's "App settings" button (the SettingsEntry alias, APPLICATION_PREFERENCES): Settings
+        if (Intent.ACTION_APPLICATION_PREFERENCES.equals(intent.getAction())) {
+            a.put("action", "settings");
             return a;
         }
         String act = intent.getStringExtra("restockAction");
@@ -1866,11 +1887,17 @@ public class RestockNativePlugin extends Plugin {
                 SyncHub hub = SyncHub.get(getContext());
                 String pkg = call.getString("pkg");
                 ConnectJoin.Link l = pkg != null && !pkg.isEmpty() ? ConnectJoin.parse(PlentyFamily.codeFrom(getContext(), pkg)) : connectLink(call);
+                // 1.4.0: joining through a Plenty app: the phone's group, so Plenty Connect shows Restock on the same phone
+                String group = null;
+                if (pkg != null && !pkg.isEmpty()) {
+                    org.json.JSONObject here = PlentyFamily.joinedHere(getContext());
+                    if (here != null) group = here.optString("group", null);
+                }
                 if (l == null) throw new SyncDav.Problem("That code didn't work. Scan the QR code instead.");
                 String device = call.getString("device");
                 if (device == null || device.trim().isEmpty()) device = hub.engine.meta("name");
                 if (device == null || device.trim().isEmpty()) device = SyncHub.defaultName();
-                ConnectJoin.Joined j = ConnectJoin.join(l, device, call.getString("name"), PlentyFamily.install(hub), BuildConfig.VERSION_NAME);
+                ConnectJoin.Joined j = ConnectJoin.join(l, device, call.getString("name"), PlentyFamily.install(hub), BuildConfig.VERSION_NAME, group);
                 PlentyFamily.remember(hub, j);
                 JSObject r = new JSObject();
                 r.put("restockCode", j.restockCode);
@@ -2264,6 +2291,7 @@ public class RestockNativePlugin extends Plugin {
     private static void consume(Intent intent) {
         if (intent == null) return;
         intent.removeExtra("restockAction");
+        if (Intent.ACTION_APPLICATION_PREFERENCES.equals(intent.getAction())) intent.setAction(Intent.ACTION_MAIN);
         if (Intent.ACTION_SEND.equals(intent.getAction())) {
             intent.setAction(Intent.ACTION_MAIN);
             intent.removeExtra(Intent.EXTRA_TEXT);

@@ -5,6 +5,7 @@
 import { useResetOn } from '../useResetOn';
 import JsBarcode from 'jsbarcode';
 import { useEffect, useRef, useState } from 'react';
+import { useSecureScreen } from '../../lib/secureScreen';
 import { barcodeProblem, eanFormat } from '../../lib/giftCards';
 import type { CardStore } from '../../lib/cardStore';
 import type { GiftBarcodeType } from '../../types';
@@ -83,6 +84,8 @@ function LineCode({ value, type }: { value: string; type: Exclude<GiftBarcodeTyp
 
 /** The barcode for the till. */
 export function CardCode({ value, type, cache }: { value: string; type: GiftBarcodeType; cache?: CardStore['codeCache'] }) {
+  // 1.4.0: a card's barcode (shopping mode's loyalty buttons too) stays out of screenshots
+  useSecureScreen();
   if (barcodeProblem(value, type)) return <p className="small">{CANT}</p>;
   return type === 'QR' ? <QrCode value={value} cache={cache} /> : <LineCode value={value} type={type} />;
 }

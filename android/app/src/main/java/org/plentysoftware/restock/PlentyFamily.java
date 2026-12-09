@@ -26,14 +26,18 @@ import java.util.List;
  *  - Leaving Plenty Connect from any Plenty app (or the Plenty Connect app) leaves Restock too ("leave" at the door).
  *    Leaving from inside Restock leaves only Restock.
  *
- * The door is a ContentProvider only apps signed with the same key can use: Android checks the "signature"
- * permission, and the door checks the caller's signature again. Restock and the Plenty apps share the release key.
+ * The door is a ContentProvider only the Plenty apps can use. 1.4.0: Restock has its own signing key, so it can't hold
+ * the Plenty apps' "signature" permission, and they can't hold one of Restock's: both sides pin each other's key
+ * instead (plenty-apps ConnectTrust). A caller is let in when it's a Plenty app signed with the Plenty Apps key (or
+ * with Restock's own, a debug build's), and Restock only asks apps signed that way.
  */
 final class PlentyFamily {
     private PlentyFamily() {
     }
 
     private static final String TAG = "PlentyFamily";
+    /** 1.4.0: SHA-256 of the Plenty Apps release certificate (plenty-apps ConnectTrust.PLENTY_KEY). */
+    static final String PLENTY_KEY = "1a5e1a45d5a311f2806e65d273ced968aea737f7d70c9c5c8eb4bfe62a45d83b";
     static final String PERMISSION = "org.plentysoftware.permission.FAMILY";
     static final String CONNECT_APP = "org.plentysoftware.connect";
     /** The Plenty apps that join Plenty Connect, and the Plenty Connect app (plenty-apps PlentyApps). */
@@ -64,10 +68,60 @@ final class PlentyFamily {
             String pkg = p + suffix(c);
             try {
                 pm.getPackageInfo(pkg, 0);
-                if (pm.checkSignatures(pkg, c.getPackageName()) == PackageManager.SIGNATURE_MATCH) out.add(pkg);
+                if (trusts(c, pkg)) out.add(pkg);
             } catch (PackageManager.NameNotFoundException ignored) {
                 // not on this phone
             }
+        }
+        return out;
+    }
+
+    /**
+     * 1.4.0: whether [pkg] is a Plenty app Restock talks to through the doors: one of the family, the same kind of
+     * build (debug with debug), signed with the Plenty Apps key (pinned) or with the same key as this Restock.
+     */
+    static boolean trusts(Context c, String pkg) {
+        if (pkg == null || pkg.equals(c.getPackageName())) return false;
+        if (pkg.endsWith(".debug") != c.getPackageName().endsWith(".debug")) return false;
+        String id = pkg.endsWith(".debug") ? pkg.substring(0, pkg.length() - 6) : pkg;
+        if (!FAMILY.contains(id)) return false;
+        PackageManager pm = c.getPackageManager();
+        try {
+            if (pm.checkSignatures(pkg, c.getPackageName()) == PackageManager.SIGNATURE_MATCH) return true;
+        } catch (Exception ignored) {
+            // not installed
+        }
+        List<String> keys = certs(c, pkg);
+        return !keys.isEmpty() && keys.stream().allMatch(PLENTY_KEY::equals);
+    }
+
+    /** The SHA-256 of each certificate [pkg] is signed with now (lower-case hex). */
+    static List<String> certs(Context c, String pkg) {
+        List<String> out = new ArrayList<>();
+        try {
+            PackageManager pm = c.getPackageManager();
+            android.content.pm.Signature[] sigs;
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                android.content.pm.SigningInfo info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo;
+                if (info == null) return out;
+                if (info.hasMultipleSigners()) sigs = info.getApkContentsSigners();
+                else {
+                    android.content.pm.Signature[] h = info.getSigningCertificateHistory();
+                    sigs = h.length == 0 ? h : new android.content.pm.Signature[] {h[h.length - 1]};
+                }
+            } else {
+                //noinspection deprecation
+                sigs = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures;
+            }
+            if (sigs == null) return out;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            for (android.content.pm.Signature sig : sigs) {
+                StringBuilder sb = new StringBuilder();
+                for (byte b : md.digest(sig.toByteArray())) sb.append(String.format("%02x", b));
+                out.add(sb.toString());
+            }
+        } catch (Exception e) {
+            out.clear();
         }
         return out;
     }
@@ -92,6 +146,8 @@ final class PlentyFamily {
                 o.put("house", b.getString("house"));
                 o.put("person", b.getString("person"));
                 o.put("device", b.getString("device"));
+                // 1.4.0: the phone's group (Plenty apps 0.22 and newer), to join as the same phone
+                if (b.getString("group") != null) o.put("group", b.getString("group"));
             } catch (Exception ignored) {
                 // JSONObject.put doesn't fail for strings
             }
@@ -129,6 +185,17 @@ final class PlentyFamily {
         hub.engine.setMeta(M_HOUSE, j.house);
         hub.engine.setMeta(M_PERSON, j.person);
         hub.engine.setMeta(M_DEVICE, j.deviceName);
+    }
+
+    /** 1.4.0: when Restock last synced (milliseconds), for the Plenty Connect app's page; 0 if it hasn't. */
+    static long lastSyncMs(SyncHub hub) {
+        String at = hub.lastSyncAt;
+        if (at == null) return 0;
+        try {
+            return java.time.Instant.parse(at).toEpochMilli();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /** Forgets Plenty Connect here (left it, or joined something else). */
@@ -169,14 +236,19 @@ final class PlentyFamily {
             return true;
         }
 
+        /**
+         * 1.4.0: the caller, if it's a Plenty app Restock trusts (trusts(): the Plenty Apps key, pinned). The provider
+         * has no manifest permission any more (Restock can't declare the Plenty apps' one), so this is the whole check;
+         * the caller's package is Android's own, checked against its uid.
+         */
         private String trusted() {
             Context c = getContext();
             if (c == null) return null;
-            if (c.checkCallingPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED) return null;
             String caller = getCallingPackage();
-            if (caller == null || !caller.startsWith("org.plentysoftware.")) return null;
-            if (caller.endsWith(".debug") != c.getPackageName().endsWith(".debug")) return null;
-            return c.getPackageManager().checkSignatures(caller, c.getPackageName()) == PackageManager.SIGNATURE_MATCH ? caller : null;
+            if (caller == null) return null;
+            String[] mine = c.getPackageManager().getPackagesForUid(Binder.getCallingUid());
+            if (mine == null || !Arrays.asList(mine).contains(caller)) return null;
+            return trusts(c, caller) ? caller : null;
         }
 
         @Override
@@ -195,6 +267,22 @@ final class PlentyFamily {
                         out.putString("house", joined ? hub.engine.meta(M_HOUSE) : null);
                         out.putString("person", joined ? hub.engine.meta(M_PERSON) : null);
                         out.putString("device", joined ? hub.engine.meta(M_DEVICE) : null);
+                        // 1.4.0: for the Plenty Connect app's page for Restock
+                        out.putLong("lastSync", joined ? lastSyncMs(hub) : 0);
+                        out.putStringArrayList("can", joined ? new ArrayList<>(Arrays.asList("sync", "resync")) : new ArrayList<>());
+                        return out;
+                    }
+                    case "sync":
+                    case "resync": {
+                        // 1.4.0: Sync now, or a forced resync (everything read and sent again, matched so nothing
+                        // doubles, nothing deleted: the same as Settings → Resync's full compare). It runs on here.
+                        if (!joined(hub)) {
+                            out.putString("problem", "Restock isn't on Plenty Connect.");
+                            return out;
+                        }
+                        if ("resync".equals(method)) hub.engine.setMeta("resync", "1");
+                        new Thread(hub::syncAll, "restock-family-" + method).start();
+                        out.putBoolean("ok", true);
                         return out;
                     }
                     case "join": {
@@ -217,7 +305,7 @@ final class PlentyFamily {
                         String device = extras.getString("device");
                         if (device == null || device.trim().isEmpty()) device = SyncHub.defaultName();
                         try {
-                            ConnectJoin.Joined j = ConnectJoin.join(link, device.length() > 60 ? device.substring(0, 60) : device, null, install(hub), BuildConfig.VERSION_NAME);
+                            ConnectJoin.Joined j = ConnectJoin.join(link, device.length() > 60 ? device.substring(0, 60) : device, null, install(hub), BuildConfig.VERSION_NAME, extras.getString("group"));
                             hub.joinServer3(j.restockCode, "join");
                             remember(hub, j);
                             hub.schedule();

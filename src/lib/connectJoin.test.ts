@@ -124,7 +124,7 @@ describe('joining', () => {
 
   it('a Plenty Connect that can’t add Restock this way yet says what to do instead', async () => {
     const s = fakeConnect();
-    await expect(connectJoin(parseJoinLink(s.link())!, { device: 'x', version: '1' }, s.send)).rejects.toMatchObject({ code: 'no-restock', message: /Restock page → Add a phone/ });
+    await expect(connectJoin(parseJoinLink(s.link())!, { device: 'x', version: '1' }, s.send)).rejects.toMatchObject({ code: 'no-restock', message: /needs an update before Restock can join this way/ });
   });
 
   it('a used code: the server’s own words', async () => {

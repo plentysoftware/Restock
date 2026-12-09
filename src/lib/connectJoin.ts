@@ -268,7 +268,7 @@ export async function connectJoin(l: JoinLink, o: { device: string; name?: strin
   const body = { code: l.code, ...(o.name?.trim() ? { name: o.name.trim().slice(0, 60) } : {}), device };
   const r = await boxed(key, order(l), '/api/v1/join', body, send);
   const code = str(obj(r.restock)?.code);
-  if (!code) throw new ConnectRefused('no-restock', "This Plenty Connect can't add Restock this way yet. Update Plenty Connect, or use Plenty Connect's Restock page → Add a phone and scan that code.", 409);
+  if (!code) throw new ConnectRefused('no-restock', "Your Plenty Connect server needs an update before Restock can join this way. Update it, or scan a QR code from its Restock page for now.", 409);
   return {
     serverId: str(r.serverId) ?? serverId,
     ...(str(r.house) ? { house: str(r.house) } : {}),

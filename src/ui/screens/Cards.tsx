@@ -4,6 +4,7 @@
 import { useResetOn } from '../useResetOn';
 import JsBarcode from 'jsbarcode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSecureScreen } from '../../lib/secureScreen';
 import { scheduleCardReminders } from '../../lib/cardReminders';
 import { phoneCards, type CardStore } from '../../lib/cardStore';
 import { confirmAction } from '../../lib/confirm';
@@ -86,6 +87,8 @@ export function CardsScreen({
   back?: boolean;
 }) {
   const data = useCards(store);
+  // 1.4.0: card numbers and PINs stay out of screenshots on the phone
+  useSecureScreen(store.where === 'phone');
   const [picked, setPicked] = useState<Pick>();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<GiftCard>();

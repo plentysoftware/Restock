@@ -69,7 +69,7 @@ const ROWS: { kind: Kind; title: string; sub: string }[] = [
   { kind: 'keg', get title() { return SECTION_NAMES.keg; }, sub: 'Off unless you want the house to see it' },
   { kind: 'pharmacy', get title() { return SECTION_NAMES.pharmacy; }, sub: 'Off unless you want the house to see it' },
   { kind: 'receipts', title: 'Receipts', sub: 'What you spent, and the photos. Off unless you want the house to see them' },
-  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Settings → Sync server → Resync).' },
+  { kind: 'cards', title: 'Loyalty cards', sub: 'Flybuys, Everyday Rewards and the like, so anyone in the house can scan them. Gift cards stay on this phone unless you turn on sharing them too (Resync, on this page).' },
 ];
 
 const THINGS: Record<Kind, string> = { pantry: 'groceries', keg: 'Bottle shop', pharmacy: 'Chemist', receipts: 'receipts', cards: 'loyalty cards' };
@@ -693,7 +693,7 @@ export function RestockServerScreen({
               // stayed on this screen). What the phone shares is here, in Settings → Sync server, when wanted.
               nav.pop();
               nav.setTab('home');
-              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Sync server → Restock server.`);
+              nav.toast(`Joined ${r.houseName ?? 'your server'}. What this phone shares: Settings → Other ways to sync → Restock server.`);
             }
           : () => setJoined({ label: r.label, houseName: r.houseName });
         const o = await restoreOffer();
@@ -942,15 +942,19 @@ export function RestockServerScreen({
                     {familyOffer.house ? `${familyOffer.house}'s Plenty Connect` : 'Plenty Connect'}. Restock joins it too, as you, with no QR code.
                   </span>
                   <button className="btn primary" disabled={!!working} onClick={() => void joinConnect({ pkg: familyOffer.app })}>
-                    Use Plenty Connect
+                    {/* 1.4.0: "Join Home as Declan", as the handover has it */}
+                    {familyOffer.house ? `Join ${familyOffer.house}${familyOffer.person ? ` as ${familyOffer.person}` : ''}` : 'Use Plenty Connect'}
                   </button>
                 </div>
               )}
               <div className="card" style={{ gap: 8 }}>
-                <span className="eyebrow" style={{ margin: 0 }}>
-                  Recommended
-                </span>
-                <strong style={{ fontSize: 17 }}>Join Plenty Connect</strong>
+                {/* 1.4.0: with another Plenty app joined, scanning is the second choice */}
+                {!familyOffer && (
+                  <span className="eyebrow" style={{ margin: 0 }}>
+                    Recommended
+                  </span>
+                )}
+                <strong style={{ fontSize: 17 }}>{familyOffer ? 'Use a QR code instead' : 'Join Plenty Connect'}</strong>
                 <span className="small">
                   One server for Restock and every Plenty app. Phones join it, and it syncs around the clock, at home and away.{' '}
                   <More title="Plenty Connect">

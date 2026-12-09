@@ -497,7 +497,7 @@ function MarketSetup({ settings }: { settings: Settings }) {
       </span>
       <HistoryLengths settings={settings} />
       <p className="small" style={{ margin: 0 }}>
-        Change these any time in Settings → Privacy and sharing and Prices and deals.
+        Change these any time in Settings → Privacy and security and Prices and deals.
       </p>
       {asking && (
         <TurnOffShared
@@ -624,7 +624,7 @@ function SyncTile() {
       {ios && (
         <div className="row">
           <span className="grow">
-            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Sync server.</span>
+            <span className="small">An iPhone or iPad syncs while Restock is open. Every way of sharing, and what isn't here yet, is in Settings → Plenty Connect and Other ways to sync.</span>
           </span>
         </div>
       )}
@@ -1281,7 +1281,7 @@ export function Onboarding() {
               <span className="small">
                 {serverJoin === 'ask'
                   ? 'The backup has your Restock server, without a code to join it. Ask an admin for one (Admin controls → Add a phone or tablet), then scan it here.'
-                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Sync server → Add a phone there)."}
+                  : "Backups don't include the household. To sync this phone, join with a new code from your server, or the owner phone (Settings → Other ways to sync → Add a phone there)."}
               </span>
               <button
                 className="btn small"

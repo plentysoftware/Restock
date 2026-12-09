@@ -397,6 +397,14 @@ final class ConnectJoin {
      * install's id (a reinstall is a new one). Throws Refused("off", …) when the household has Restock switched off.
      */
     static Joined join(Link l, String deviceName, String name, String install, String version) throws IOException {
+        return join(l, deviceName, name, install, version, null);
+    }
+
+    /**
+     * 1.4.0: with the phone's group from the Plenty apps (their door gives it), so Plenty Connect shows Restock as the
+     * same phone as the rest (Restock's own Android ID differs: it has its own signing key).
+     */
+    static Joined join(Link l, String deviceName, String name, String install, String version, String group) throws IOException {
         String[] k = serverKey(l);
         JSONObject device = new JSONObject();
         put(device, "name", clip(deviceName == null || deviceName.trim().isEmpty() ? "Phone" : deviceName.trim(), 60));
@@ -404,6 +412,7 @@ final class ConnectJoin {
         put(device, "app", APP);
         put(device, "version", clip(version == null ? "" : version, 20));
         if (install != null) put(device, "install", install);
+        if (group != null && group.matches("[A-Za-z0-9_-]{8,128}")) put(device, "group", group);
         JSONObject body = new JSONObject();
         put(body, "code", l.code);
         if (name != null && !name.trim().isEmpty()) put(body, "name", clip(name.trim(), 60));
@@ -413,7 +422,7 @@ final class ConnectJoin {
         String code = restock == null ? null : restock.optString("code", null);
         if (code == null || code.isEmpty()) {
             // A Plenty Connect from before it could join Restock this way: joined there, but no way into Restock.
-            throw new Refused("no-restock", "This Plenty Connect can't add Restock this way yet. Update Plenty Connect, or use Plenty Connect's Restock page → Add a phone and scan that code.", 409);
+            throw new Refused("no-restock", "Your Plenty Connect server needs an update before Restock can join this way. Update it, or scan a QR code from its Restock page for now.", 409);
         }
         Joined j = new Joined();
         j.serverId = o.optString("serverId", k[2]);

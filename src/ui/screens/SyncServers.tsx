@@ -20,13 +20,14 @@ export function serverRowText(kind: ServerHost, info: SyncInfo | undefined, seen
   const on = !!info?.server;
   const mine: ServerHost = seen?.host ?? 'restock';
   if (on && mine === kind) return `On · ${serverSummary(info)}`;
-  if (on) return `Off · this phone syncs with your ${HOST_NAME[mine]}`;
+  // 1.4.0: the one that's off says which is on (and its page says why)
+  if (on) return `Off · using ${mine === 'connect' ? 'Plenty Connect' : 'your Restock server'}`;
   // 1.3.0: not joined: the row is where joining starts (scan its QR code, or type its code)
   if (kind === 'connect') return 'Join Plenty Connect · one server for Restock and every Plenty app';
   return isIos() && info?.paired ? 'Off · this device shares through iCloud' : 'Off · a server for Restock only';
 }
 
-export function SyncServers({ info }: { info: SyncInfo | undefined; onInfo?: (i: SyncInfo) => void }) {
+export function SyncServers({ info, only }: { info: SyncInfo | undefined; onInfo?: (i: SyncInfo) => void; /** 1.4.0: just this one (Plenty Connect is Settings' first row now) */ only?: ServerHost }) {
   const nav = useNav();
   const [seen, setSeen] = useState<HostSeen | null>(() => (info?.server ? lastHost() : null));
   const [role, setRole] = useState<Role | null>();
@@ -51,7 +52,8 @@ export function SyncServers({ info }: { info: SyncInfo | undefined; onInfo?: (i:
 
   const open = (kind: ServerHost) => {
     // Joined: the server's own page (what this phone shares, leaving). Not joined: joining the one picked.
-    if (joined || info?.server) nav.push({ name: 'restockServer' });
+    // 1.4.0: joined to the other one: a page that says why this one's off (it used to jump to the other's page).
+    if (info?.server) nav.push(mine === kind || !joined ? { name: 'restockServer' } : { name: 'serverOff', kind });
     else nav.push({ name: 'restockServer', want: kind });
   };
 
@@ -102,8 +104,8 @@ export function SyncServers({ info }: { info: SyncInfo | undefined; onInfo?: (i:
   return (
     <>
       <div className="card flush">
-        {serverRow('connect')}
-        {serverRow('restock')}
+        {only !== 'restock' && serverRow('connect')}
+        {only !== 'connect' && serverRow('restock')}
       </div>
 
       {/* 1.3.0: admin controls for a Restock server only; Plenty Connect's are in its own app and web page */}

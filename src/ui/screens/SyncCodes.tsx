@@ -93,7 +93,7 @@ export function CardsQuestion({ onAnswer }: { onAnswer: (share: boolean) => void
   return (
     <div className="card" style={{ gap: 10 }}>
       <strong>Your loyalty cards are shared with the household</strong>
-      <span className="small">Flybuys, Everyday Rewards and the like are copied to the household's other phones, so anyone can scan them at the checkout. Gift cards stay on this phone unless you turn on sharing them too (Settings → Sync server → Resync).{' '}<More title="Sharing loyalty cards"><p>Each phone in the household shows every shared card on its Cards screen. You can stop sharing later in Settings → Sync server → Resync, and choose then whether the cards stay on this phone.</p></More></span>
+      <span className="small">Flybuys, Everyday Rewards and the like are copied to the household's other phones, so anyone can scan them at the checkout. Gift cards stay on this phone unless you turn on sharing them too (Resync, on your server’s page in Settings).{' '}<More title="Sharing loyalty cards"><p>Each phone in the household shows every shared card on its Cards screen. You can stop sharing later with Resync, on your server’s page in Settings, and choose then whether the cards stay on this phone.</p></More></span>
       <button className="btn primary block" onClick={() => onAnswer(true)}>
         Continue
       </button>
@@ -226,9 +226,9 @@ export function InviteSheet({ info, onClose }: { info: SyncInfo; onClose: () => 
           {!expired && <CodeText code={code} />}
           <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
             <li>Put both phones on the same Wi-Fi, and keep this screen open.</li>
-            <li>On the other phone (Restock 0.8.5 or newer), tap Join your household on the first screen, or Settings → Sync server → Join a household.</li>
+            <li>On the other phone (Restock 0.8.5 or newer), tap Join your household on the first screen, or Settings → Other ways to sync → Join a household.</li>
             {/* 0.14.0: an iPhone or iPad joins the same way, from its own screen. */}
-            <li>On an iPhone or iPad (Restock 0.14.0 or newer): Settings → Sync server → Sync with an Android phone → Join with a code. It syncs while Restock is open on it.</li>
+            <li>On an iPhone or iPad (Restock 0.14.0 or newer): Settings → Other ways to sync → Sync with an Android phone → Join with a code. It syncs while Restock is open on it.</li>
             <li>Scan this code.</li>
           </ol>
           <button className="btn block" onClick={close}>

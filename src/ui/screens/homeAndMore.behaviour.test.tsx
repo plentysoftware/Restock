@@ -14,10 +14,10 @@ import { setBeta } from '../../lib/extrasState';
 beforeEach(() => freshData());
 
 describe('Home and More', () => {
-  test('Home has no Settings cog', async () => {
+  test('1.4.0: Home has the Settings cog at the top right, as every Plenty app does', async () => {
     await show(<HomeScreen />, 'home');
     await waitFor(() => expect(document.body.textContent).not.toBe(''));
-    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
   });
   test('More offers one Create a custom tab button, with Extra shops and tabs on', async () => {
     await setBeta(true);
