@@ -1,5 +1,5 @@
 // 0.18.3: signing in to the server's page. Scan the code with an admin phone (Restock → Settings →
-// Sync → Server admin → Sign in a computer), or the user name and passphrase and then a yes on an
+// Sync → Admin controls → Sign in a computer), or the user name and passphrase and then a yes on an
 // admin phone (PhoneYes.tsx). A fresh server: name the household (step 2 of the setup page).
 import { useEffect, useId, useRef, useState } from 'react';
 import { serverInfo } from '../api';
@@ -186,7 +186,7 @@ function PhoneCode({ onDone }: { onDone: (s: Session) => void }) {
         </div>
       )}
       <p className="sv-small sv-grow" style={{ margin: 0 }}>
-        On an admin phone: Restock → Settings → Your data → Household sync → Server admin → <b>Sign in a computer</b>, then scan this.
+        On an admin phone: Restock → Settings → Sync server → Admin controls → <b>Sign in a computer</b>, then scan this.
         {error && (
           <>
             <br />

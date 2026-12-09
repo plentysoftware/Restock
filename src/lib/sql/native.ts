@@ -199,6 +199,8 @@ interface RestockNativePlugin {
   // ---------- 0.9.4: a v3 server's house (docs/server-v3-design.md) ----------
   /** A scanned Add a phone code, checked, and what this phone is in now (only a health check is sent). */
   syncCheckServer(opts: { code: string }): Promise<ServerCodeCheck>;
+  /** 1.2.0: what the joined server is (asked now), its version and the address that answered; host null when it didn't answer. Never rejects. */
+  serverHost(): Promise<{ host: ServerHost | null; version: string | null; reached: string | null }>;
   /**
    * Joins a v3 server's house. how: "join" (not in a household), "bring" (this owner phone's household
    * goes onto an empty server), "leave" (leave the household first, keeping everything, then join).
@@ -377,6 +379,9 @@ export type SyncNowResult = SyncInfo & {
 };
 
 /** 0.9.4: a scanned Add a phone code, before joining (ServerSync.check). */
+/** 1.2.0: what a household's server is: Plenty Connect (which runs Restock's own server inside it) or a Restock server. */
+export type ServerHost = 'connect' | 'restock';
+
 export interface ServerCodeCheck {
   v: 2 | 3;
   home: string | null;
@@ -387,6 +392,8 @@ export interface ServerCodeCheck {
   empty?: boolean;
   /** 0.20.3: the server's version, when it answered (one before 0.20.0 is asked to update first). */
   version?: string;
+  /** 1.2.0: Plenty Connect or a Restock server, when it answered. */
+  host?: ServerHost;
   inHousehold: boolean;
   isOwner?: boolean;
   household?: string;

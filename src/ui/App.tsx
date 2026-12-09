@@ -478,7 +478,7 @@ function RestockApp() {
       else if (a.action === 'cards') setStack([{ name: 'cards' }]);
       else if (a.action === 'sync') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'sync' }]);
       // 0.18.1: a change to the server's phones (lib/adminNotices.ts) opens the server's page
-      else if (a.action === 'serverPhones') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'restockServer' }, { name: 'serverAdmin' }, { name: 'serverAdmin', page: 'phones' }]);
+      else if (a.action === 'serverPhones') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'serverAdmin' }, { name: 'serverAdmin', page: 'phones' }]);
       // an update is out: Settings → About, where the ways to get it are
       else if (a.action === 'updates') setStack([{ name: 'settings' }, { name: 'settings', page: 'about' }]);
       else if (a.action === 'scan') {
@@ -562,8 +562,6 @@ function RestockApp() {
     void getSettings()
       .then((s) => (s.myName ? labelPhone(s.myName) : undefined))
       .catch(() => undefined);
-    // 0.9.13: feedback that couldn't go when it was sent (no connection) goes now.
-    void import('../lib/feedback').then((f) => f.sendWaiting()).catch(() => undefined);
     // 0.10.0: Shared prices is one switch, on unless turned off. A phone that was never asked has it on
     // (setup says so, and where to turn it off); one that turned it off stays off.
     void getSettings()
@@ -615,7 +613,7 @@ function RestockApp() {
       if (!raw) return;
       localStorage.removeItem('restock.mended');
       const m = JSON.parse(raw) as { at: number; text: string };
-      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Your data → Household sync.`);
+      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Sync server.`);
     } catch {
       // Nothing to say.
     }
@@ -659,7 +657,7 @@ function RestockApp() {
                 ) : (
                   <SyncScreen invite={(stack[stack.length - 1] as { invite?: boolean }).invite} />
                 ))}
-              {stack[stack.length - 1].name === 'restockServer' && <RestockServerScreen code={(stack[stack.length - 1] as { code?: string }).code} fromSetup={(stack[stack.length - 1] as { fromSetup?: boolean }).fromSetup} />}
+              {stack[stack.length - 1].name === 'restockServer' && <RestockServerScreen code={(stack[stack.length - 1] as { code?: string }).code} fromSetup={(stack[stack.length - 1] as { fromSetup?: boolean }).fromSetup} want={(stack[stack.length - 1] as { want?: 'connect' | 'restock' }).want} />}
               {stack[stack.length - 1].name === 'serverAdmin' && <ServerAdminScreen page={(stack[stack.length - 1] as { page?: 'phones' | 'passphrase' | 'settings' | 'backups' }).page} />}
               {stack[stack.length - 1].name === 'homeAssistant' && <HomeAssistantScreen />}
               {stack[stack.length - 1].name === 'household' && <HouseholdScreen />}
@@ -749,7 +747,7 @@ function RestockApp() {
             <WifiSyncScreen apple={top.apple} />
           </Suspense>
         )}
-        {top.name === 'restockServer' && <RestockServerScreen code={top.code} fromSetup={top.fromSetup} />}
+        {top.name === 'restockServer' && <RestockServerScreen code={top.code} fromSetup={top.fromSetup} want={top.want} />}
         {top.name === 'serverAdmin' && <ServerAdminScreen page={top.page} />}
         {top.name === 'homeAssistant' && <HomeAssistantScreen />}
         {top.name === 'household' && <HouseholdScreen />}

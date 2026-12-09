@@ -1,8 +1,9 @@
-// 0.18.3: Server admin, on an admin phone (Settings → Your data → Household sync → Restock server → Server admin).
+// 0.18.3: Server admin, on an admin phone (Settings → Sync server → Restock server → Server admin).
 // 0.18.4: just what's wanted on the go, a page each: the phones and tablets, Sign in a computer, the
 // passphrase, and the basics (the household's name, the addresses, Home Assistant on or off), with
 // browsers waiting for a yes at the top. Everything else (data, activity, the recovery key, sign-in
 // settings, updates, backups) is on the server's web page, which has the room for it.
+import { lastHost } from '../../lib/serverHost';
 import { extrasAllowed } from '../../lib/extras';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import * as admin from '../../lib/serverAdmin';
@@ -80,8 +81,8 @@ function MenuPage() {
 
   return (
     <div className="screen">
-      <TopBar title="Server admin" />
-      <PageHero icon="shield" tone="slate" lead="Server admin" sub="Look after your server from this phone: its phones, passphrase, settings and backups." />
+      <TopBar title="Admin controls" />
+      <PageHero icon="shield" tone="slate" lead="Admin controls" sub="Look after your Restock server from this phone: sign-in requests, its phones, passphrase, settings and backups." />
       {waiting.length > 0 && (
         <div className="card flush">
           {waiting.map((a) => (
@@ -189,7 +190,8 @@ function PhonesPage() {
   const settings = useLoad(admin.settings);
   return (
     <div className="screen">
-      <TopBar title="Phones and admins" />
+      {/* 1.2.0: inside Plenty Connect, these are the phones syncing Restock (the rest is Plenty Connect's) */}
+      <TopBar title={lastHost()?.host === 'connect' ? 'Phones syncing Restock' : 'Phones and admins'} />
       <ServerPhones label={settings.data?.name ?? 'your server'} />
     </div>
   );

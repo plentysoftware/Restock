@@ -60,13 +60,13 @@ export type Screen =
   /** 0.14.0, iPhone and iPad: syncing with another phone over the Wi-Fi (`apple`: opened as iPhone to iPhone). */
   | { name: 'wifiSync'; apple?: boolean }
   /** 0.15.0: `code`: a server's Add a phone code already scanned (the first screen's Join your household). */
-  | { name: 'restockServer'; code?: string; /** 0.18.3: from the first screen: once joined, Home. */ fromSetup?: boolean }
+  | { name: 'restockServer'; code?: string; /** 0.18.3: from the first screen: once joined, Home. */ fromSetup?: boolean; /** 1.2.0: Plenty Connect or a Restock server, as picked on the Sync server page */ want?: 'connect' | 'restock' }
   /** 0.18.3: an admin phone's Server admin (screens/ServerAdmin.tsx). */
   | { name: 'serverAdmin'; page?: 'phones' | 'passphrase' | 'settings' | 'backups' }
   /** 0.9.3: Settings → Home Assistant (the shopping list both ways). */
   | { name: 'homeAssistant' }
   | { name: 'household' }
-  // 0.20.0: Settings → Your data → Household sync → Resync (ui/screens/Resync.tsx)
+  // 0.20.0: Settings → Sync server → Resync (ui/screens/Resync.tsx)
   | { name: 'resync' }
   /** 0.11.3: one tab's categories. */
   | { name: 'categories'; section: Section }

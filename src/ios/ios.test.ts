@@ -267,11 +267,13 @@ describe('0.13.2: the screens', () => {
     expect(b).toContain('The Files app → On My iPhone → Restock → Restock backups.');
     expect(b).toMatch(/\{isIos\(\) \? \(\s*\/\/ 0\.13\.2[^\n]*\n\s*<div className="row">/);
   });
-  it('what is recommended goes by the phone: Phone sharing first on Android, iCloud first on iPhone, the server never', () => {
+  it('1.2.0: the servers come first, Plenty Connect recommended; then Phone sharing first on Android, iCloud first on iPhone', () => {
     const o = read('../ui/screens/SyncOverview.tsx');
-    expect(o).toContain("(ios ? (['folder', 'wifi', 'server'] as const) : (['wifi', 'folder', 'server'] as const))");
-    expect(o).toContain('If you run one');
-    expect(o).toContain('<span className="tag good rec-tag">Recommended</span>');
+    expect(o).toContain("(ios ? (['folder', 'wifi'] as const) : (['wifi', 'folder'] as const))");
+    expect(o.indexOf('<SyncServers')).toBeLessThan(o.indexOf('Other ways to sync'));
+    const servers = read('../ui/screens/SyncServers.tsx');
+    expect(servers).toContain("{kind === 'connect' && <span className=\"tag good rec-tag\">Recommended</span>}");
+    expect(read('../ui/screens/RestockServer.tsx')).toContain('If you run one');
     expect(o).not.toContain('className="sync-choice recommended" disabled={!syncAvailable()} onClick={() => nav.push({ name: \'restockServer\' })}');
   });
   it('the project is for iPhone and iPad, registers its own plugin, and may talk to things on the home network', () => {
@@ -421,8 +423,8 @@ describe('0.13.2: the iPhone as a phone of a house', () => {
     expect(app).toContain("const IcloudSyncScreen = lazyScreen(() => import('./screens/IcloudSync')");
     expect(app).toContain("const WifiSyncScreen = lazyScreen(() => import('./screens/WifiSync')");
     const o = read('../ui/screens/SyncOverview.tsx');
-    // iCloud first on an iPhone (Recommended), a phone on the Wi-Fi next, a server last and never "Recommended".
-    expect(o).toContain("(ios ? (['folder', 'wifi', 'server'] as const) : (['wifi', 'folder', 'server'] as const))");
+    // 1.2.0: the servers (SyncServers.tsx) first; then iCloud first on an iPhone, a phone on the Wi-Fi next.
+    expect(o).toContain("(ios ? (['folder', 'wifi'] as const) : (['wifi', 'folder'] as const))");
     expect(o).toContain('iPhone to iPhone over Wi-Fi, without iCloud');
     expect(o).toContain("nav.push({ name: 'wifiSync', apple: true })");
   });

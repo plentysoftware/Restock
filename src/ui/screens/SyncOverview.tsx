@@ -9,11 +9,14 @@ import type { Settings } from '../../types';
 import { Brief, Icon, More } from '../components';
 import { useNav } from '../nav';
 import { SuggestLocalBackup } from './Backups';
-import { serverSummary } from './Sync';
 import { AddPhoneSheet } from './SyncServer';
+import { SyncServers } from './SyncServers';
+import { lastHost } from '../../lib/serverHost';
 
 /**
- * The top of Settings → Your data → Household sync (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
+ * 1.2.0: Settings → Sync server: the two servers to choose from and, on an admin phone, their admin controls
+ * (SyncServers.tsx), then the other ways to sync.
+ * The top of Settings → Sync server (0.9.3; 0.9.4: the "Restock sync redesign" canvas). Not set
  * up: everything is only on this phone, and the three ways to sync, your server first, then phones
  * on your Wi-Fi, then a cloud drive folder. Set up: a strip with only what's in use (and the last
  * backup's day and time), the house, then how the household syncs. Backups follow in Settings.
@@ -130,19 +133,19 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
               </span>
             </button>
           </div>
-          <h3 className="group-head">Sync with your household</h3>
+          {/* 1.2.0: the servers first, Plenty Connect recommended (SyncServers.tsx) */}
+          <h3 className="group-head">Sync server</h3>
+          <SyncServers info={info} onInfo={onInfo} />
+          <h3 className="group-head">Other ways to sync</h3>
           {/* 0.13.2: what's recommended goes by what the phone can do and what most households have.
               Android: Phone sharing first (no account, no server). iPhone and iPad: iCloud first. A
               Restock server is for people who run one, so it's listed last and isn't "Recommended". */}
           {/* 0.17.0: one row each, a line about it, and Recommended on the first (they were big cards full of words) */}
           <div className="card flush">
-            {(ios ? (['folder', 'wifi', 'server'] as const) : (['wifi', 'folder', 'server'] as const)).map((kind, i) => {
+            {(ios ? (['folder', 'wifi'] as const) : (['wifi', 'folder'] as const)).map((kind) => {
               const can = canSync(kind);
-              const first = i === 0;
               const [title, sub, icon, tone, go] =
-                kind === 'server'
-                  ? (['Your Restock server', 'If you run one: around the clock, at home and away', 'server', 'slate', () => nav.push({ name: 'restockServer' })] as const)
-                  : kind === 'wifi'
+                kind === 'wifi'
                     ? ([ios ? 'Sync with an Android phone' : 'Phone sharing', ios ? 'With an Android phone, on your Wi-Fi' : 'Phones swap changes on your Wi-Fi. No account', 'wifi', 'green', () => nav.push(ios ? { name: 'wifiSync' } : { name: 'sync' })] as const)
                     : ([ios ? 'iCloud sync' : 'A cloud drive folder', ios ? 'iPhones and iPads, at home or away' : 'Google Drive, Dropbox and the like, away from home', 'folder', 'blue', () => nav.push({ name: 'sync' })] as const);
               const choice = (
@@ -151,10 +154,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
                     <Icon name={icon} size={20} />
                   </span>
                   <span className="grow">
-                    <span className="title">
-                      {title}
-                      {first && <span className="tag good rec-tag">Recommended</span>}
-                    </span>
+                    <span className="title">{title}</span>
                     <span className="small">{sub}</span>
                   </span>
                   <Icon name="chevron" size={18} />
@@ -194,8 +194,8 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
             </details>
           )}
           <p className="small" style={{ margin: 0 }}>Whichever you choose, keep a backup too.{' '}<More title="Sync and backups"><p>{ios
-              ? `Whichever you choose, also keep a backup on this ${device} (Settings → Your data → Backups). And on an iPhone or iPad, Restock syncs when it's open, not while it's closed.`
-              : 'Whichever you choose, also keep a backup on this phone (Settings → Your data → Backups). On Android, Restock syncs in the background too.'}</p></More></p>
+              ? `Whichever you choose, also keep a backup on this ${device} (Settings → Backups). And on an iPhone or iPad, Restock syncs when it's open, not while it's closed.`
+              : 'Whichever you choose, also keep a backup on this phone (Settings → Backups). On Android, Restock syncs in the background too.'}</p></More></p>
           {/* 0.9.11: Home Assistant sits with the other ways of sharing. */}
           {haSummary !== undefined && (
             <button className="sync-choice" onClick={() => nav.push({ name: 'homeAssistant' })}>
@@ -220,7 +220,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
                 <strong style={{ fontSize: 17 }}>{house ? serverName(info) : (paired && info?.household) || settings.household.name}</strong>
                 <span className="small">
                   {house
-                    ? `Your Restock server${info?.household ? `, ${info.household}` : ''}${phones.length ? ` · ${phones.length} phone${phones.length === 1 ? '' : 's'}` : ''}`
+                    ? `${lastHost()?.host === 'connect' ? 'Plenty Connect' : 'Your Restock server'}${info?.household ? `, ${info.household}` : ''}${phones.length ? ` · ${phones.length} phone${phones.length === 1 ? '' : 's'}` : ''}`
                     : paired
                       ? `${others.length + 1} phone${others.length ? 's' : ''}${info?.isOwner ? ' · this phone is the owner' : ''}`
                       : 'This phone'}
@@ -249,14 +249,11 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
             </div>
           </div>
 
-          <h3 className="group-head">How your household syncs</h3>
+          {/* 1.2.0: the servers and their admin controls (SyncServers.tsx), then the other ways to sync */}
+          <h3 className="group-head">Sync server</h3>
+          <SyncServers info={info} onInfo={onInfo} />
+          <h3 className="group-head">Other ways to sync</h3>
           <div className="card flush">
-            {way(
-              !!info?.server,
-              'Restock server',
-              info?.server ? `On · ${serverSummary(info)}` : ios && paired ? 'Not used: this device shares through iCloud' : 'Off',
-              () => nav.push({ name: 'restockServer' }),
-            )}
             {/* 0.13.2: only the ways this device can sync (an iPhone or iPad can't do every one yet) */}
             {(!ios || canSync('wifi')) &&
               way(

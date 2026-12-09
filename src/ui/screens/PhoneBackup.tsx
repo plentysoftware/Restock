@@ -17,7 +17,7 @@ export function PhoneBackupCard() {
   }, []);
   if (!st) return null;
   const line = st.problem === 'no-key'
-    ? "Phone backups aren't turned on for this server yet: an admin turns them on in Server admin → Phone backups."
+    ? "Phone backups aren't turned on for this server yet: an admin turns them on in Admin controls → Phone backups."
     : st.problem
       ? `The last one didn't go up: ${st.problem}`
       : st.at

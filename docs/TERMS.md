@@ -1,6 +1,6 @@
 # Fine print
 
-Restock · last updated 5 December 2026. This is the same as the app shows (Settings → Privacy and sharing).
+Restock · last updated 9 December 2026. This is the same as the app shows (Settings → Privacy and sharing).
 
 ## In short
 
@@ -50,4 +50,4 @@ Restock is free, open-source software provided "as is", without warranty of any 
 
 ## Still being finished
 
-Restock is close to version 1.0 and still being finished, so things can change between versions. Custom tabs and every shop besides Coles, Woolworths and Aldi (Extra shops and tabs, in the copies of Restock that have it) work the same way as the rest but haven't been tested as thoroughly yet. Features under Settings → Advanced are for testing and can change or disappear. If something goes wrong, Settings → Send feedback tells us. Keep a backup of anything you'd hate to lose.
+Restock keeps improving, so things can change between versions. Custom tabs and every shop besides Coles, Woolworths and Aldi (Extra shops and tabs, in the copies of Restock that have it) work the same way as the rest but haven't been tested as thoroughly yet. Features under Settings → Advanced are for testing and can change or disappear. If something goes wrong, Settings → Send feedback tells us (by email or on GitHub). Keep a backup of anything you'd hate to lose.

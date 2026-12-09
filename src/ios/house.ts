@@ -20,6 +20,7 @@ import { b64u, handoverKey, hex, joinKey, keysFileKey, newEcdhKey, newJavaKeyPai
 import { ALL_TABS, joinTabs, parseTabs, type AsyncSyncEngine } from '../server-mode/engine';
 import { syncRound, type Remote, type RoundResult } from '../server-mode/round';
 import { forgetHousehold, myKeys } from './household';
+import type { ServerHost } from '../lib/sql/native';
 
 /** One request: what was sent back, as bytes. Throws only when the server couldn't be reached at all. */
 /** 0.18.3: `connectMs`, a shorter wait to connect (the home address, with the away one to try next). */
@@ -236,7 +237,23 @@ export class House {
     for (const a of where) {
       try {
         const r = await this.http({ method: 'GET', url: `${a}/api/v3/health`, headers: { Accept: 'application/json' }, ...(a !== where[where.length - 1] ? { connectMs: QUICK_CONNECT_MS } : {}) });
-        if (r.status === 200) return json(r.bytes);
+        if (r.status === 200) {
+          const h = json(r.bytes);
+          // 1.2.0: Plenty Connect runs Restock's own server inside it (the same /api/v3), so ask what it is.
+          h._reached = a;
+          h.host = 'restock';
+          try {
+            const ab = await this.http({ method: 'GET', url: `${a}/api/v1/about`, headers: { Accept: 'application/json' }, connectMs: QUICK_CONNECT_MS });
+            const about = ab.status === 200 ? json(ab.bytes) : null;
+            if (about?.name === 'Plenty Connect') {
+              h.host = 'connect';
+              h.hostVersion = typeof about.version === 'string' ? about.version : '';
+            }
+          } catch {
+            // a Restock server: it has no such page
+          }
+          return h;
+        }
       } catch {
         // not reachable from here: the other address
       }
@@ -245,9 +262,9 @@ export class House {
   }
 
   /** ServerSync.check: a scanned code, before joining. */
-  async check(code: string): Promise<{ v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; inHousehold: boolean }> {
+  async check(code: string): Promise<{ v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; host?: ServerHost; inHousehold: boolean }> {
     const inv = parseInvite(code);
-    const out: { v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; inHousehold: boolean } = { v: inv.v, home: inv.home, away: inv.away, inHousehold: (await this.joined()) };
+    const out: { v: 2 | 3; home: string | null; away: string | null; mode?: string; house?: string; empty?: boolean; version?: string; host?: ServerHost; inHousehold: boolean } = { v: inv.v, home: inv.home, away: inv.away, inHousehold: (await this.joined()) };
     if (inv.v === 3) {
       const h = await this.health([inv.home, inv.away].filter((x): x is string => !!x));
       if (h) {
@@ -255,6 +272,7 @@ export class House {
         if (typeof h.house === 'string') out.house = h.house;
         if (typeof h.empty === 'boolean') out.empty = h.empty;
         if (typeof h.version === 'string') out.version = h.version;
+        out.host = h.host === 'connect' ? 'connect' : 'restock';
       }
     }
     return out;
@@ -412,10 +430,10 @@ export class House {
       if (err === 'device-taken' || (r.status === 409 && err !== 'not-empty'))
         throw new HouseProblem(said || 'This phone is already on that server. Remove it on the Phones page first, then add it again.');
       if (err === 'not-empty') throw new HouseProblem(said || "That server's house already has things in it. Scan a fresh Add a phone code to join it.");
-      if (err === 'invite') throw new HouseProblem("That code isn't from this server. Ask an admin for a new one (Server admin → Add a phone or tablet, or the server's page).");
+      if (err === 'invite') throw new HouseProblem("That code isn't from this server. Ask an admin for a new one (Admin controls → Add a phone or tablet, or the server's page).");
       // 0.18.3: used and expired say which (a server from before 0.18.3 only says 410).
-      if (err === 'used') throw new HouseProblem(said || 'That code was already used: each one adds one phone. Ask an admin for a new one (Server admin → Add a phone or tablet).');
-      if (err === 'expired') throw new HouseProblem(said || 'That code has run out (they last 10 minutes). Ask an admin for a new one (Server admin → Add a phone or tablet).');
+      if (err === 'used') throw new HouseProblem(said || 'That code was already used: each one adds one phone. Ask an admin for a new one (Admin controls → Add a phone or tablet).');
+      if (err === 'expired') throw new HouseProblem(said || 'That code has run out (they last 10 minutes). Ask an admin for a new one (Admin controls → Add a phone or tablet).');
       if (r.status === 403 && said) throw new HouseProblem(said);
       if (r.status === 403 || r.status === 410)
         throw new HouseProblem('That code has been used or has run out. Ask an admin for a new one (each code works once, for 10 minutes).');

@@ -38,12 +38,12 @@ shops and tabs, and it's the one to use if you don't want a store.
 
 1. **Play's closed test comes first** for a personal account: 12 testers opted in for 14 days in a
    row, then the production application (see below). Nothing in the app shortens that.
-2. **The Data safety and App Privacy drafts were wrong to say nothing goes to the developer.** Two
-   things do, and both must be declared (the drafts below are corrected):
-   - **Send feedback** goes to `restock-prices.plentysoftware.org`: what the person wrote, up to three
-     screenshots they chose, and diagnostics unless they untick it. Only when they press Send.
+2. **The Data safety and App Privacy drafts were wrong to say nothing goes to the developer.** One
+   thing does, and must be declared (the drafts below are corrected):
    - **Shared prices** (on unless turned off): the shelf prices the phone read from Coles, Woolworths
      and Aldi (shop, product, size, barcode, price, day). Nothing about the person.
+   - (1.2.0) **Send feedback** no longer sends anything itself: it opens the person's own email app
+     (support@plentysoftware.org) or GitHub in the browser.
 3. **Reading the shops' websites is the main review risk, most of all at Apple** (guideline 5.2.2: an
    app that uses a third party's service should be allowed to). Restock reads public pages for one
    household at a person's pace, never signs in for prices, and says "not affiliated" in its fine
@@ -201,10 +201,8 @@ any source, not just Play:
 
 The questions are about what the app sends off the phone to the developer or to others.
 
-- **Does the app collect or share user data?** Yes, declare these two (0.20.3 review):
-  - **Send feedback** (optional, only when the person presses Send): their message, screenshots they
-    chose and diagnostics go to Restock's own server. Declare "Other user-generated content" and
-    "Diagnostics", collected, optional, for app functionality, not shared, not used for tracking.
+- **Does the app collect or share user data?** Yes, declare this one (0.20.3 review; Send feedback
+  opens the person's own email app or GitHub since 1.2.0, so it sends nothing itself):
   - **Shared prices** (on unless turned off): shop prices the phone read. They aren't about the
     person and carry no identifier; if Google's form has no fitting type, say so in the notes.
 
@@ -223,9 +221,9 @@ The questions are about what the app sends off the phone to the developer or to 
 ### App Store: App Privacy
 
 - **Data used to track you:** none.
-- **Data linked to you / not linked to you:** answer as for Play: feedback ("Other User Content",
-  "Diagnostics"; not linked to you, since there's no account) and shared prices. It isn't "Data Not
-  Collected".
+- **Data linked to you / not linked to you:** answer as for Play: shared prices, not linked to you
+  (there's no account). It isn't "Data Not Collected". (Feedback is an email or GitHub issue the
+  person sends themselves since 1.2.0.)
 
 ### Privacy policy
 

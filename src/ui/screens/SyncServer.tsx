@@ -1,5 +1,6 @@
 // 0.15.0: the Restock server's parts of Sync and backups (moved out of Sync.tsx): adding a phone,
 // a 0.9.3-style server, and leaving the server.
+import { keepHost } from '../../lib/serverHost';
 import { andList } from '../../lib/minVersion';
 import { useEffect, useState } from 'react';
 import { myRole, serverPhones } from '../../lib/serverPhones';
@@ -231,7 +232,9 @@ export function LeaveServerSheet({ info, onClose, onDone }: { info: SyncInfo; on
     setBusy(true);
     setError(undefined);
     try {
-      onDone(await leaveServer(info, takeBack, bringBack));
+      const left = await leaveServer(info, takeBack, bringBack);
+      keepHost(null); // 1.2.0: no server now, so nothing to say what it is
+      onDone(left);
     } catch (e) {
       const m = errText(e);
       setError(m);

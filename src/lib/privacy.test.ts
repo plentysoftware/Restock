@@ -96,7 +96,7 @@ describe('the privacy policy', () => {
 
   it('names every service the app talks to for barcodes and near me', () => {
     const text = render();
-    expect(legal.updated).toBe('5 December 2026');
+    expect(legal.updated).toBe('9 December 2026');
     for (const name of ['Open Food Facts', 'Open Beauty Facts', 'Open Products Facts', 'nominatim.openstreetmap.org', 'overpass-api.de', 'overpass.private.coffee'])
       expect(text).toContain(name);
     expect(text).not.toContain('mail.ru');
@@ -106,11 +106,13 @@ describe('the privacy policy', () => {
     expect(text).toMatch(/Erase everything[^\n]*signs you out[^\n]*exported/);
   });
 
-  it('0.9.13 to 0.10.0: says what feedback and Shared prices send, and where', () => {
+  it('0.9.13 to 1.2.0: says what Shared prices send, and how feedback goes', () => {
     const text = render();
     expect(text).toContain('restock-prices.plentysoftware.org');
     expect(text).toContain('restock-prices.plentysoftware.org/share/prices');
-    expect(text).toContain('Attach diagnostics');
+    // 1.2.0: feedback is an email or a GitHub issue the person sends; Restock sends nothing itself.
+    expect(text).toContain('support@plentysoftware.org');
+    expect(text).not.toContain('Attach diagnostics');
     expect(text).toMatch(/"Shared prices" is on unless you turn it off/);
     // 0.9.14: it sends now, so the policy no longer says it doesn't.
     expect(text).not.toMatch(/For now nothing is sent anywhere/);
