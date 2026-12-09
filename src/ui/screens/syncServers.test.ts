@@ -36,10 +36,10 @@ describe('the rows', () => {
   it('joined to Plenty Connect: it is on, and the Restock server row says so', () => {
     const seen = { host: 'connect' as const, version: '0.21.1', at: Date.now() };
     expect(serverRowText('connect', joined, seen)).toMatch(/^On · /);
-    expect(serverRowText('restock', joined, seen)).toBe('Off · this phone syncs with your Plenty Connect');
+    expect(serverRowText('restock', joined, seen)).toBe('Off · using Plenty Connect');
   });
   it('joined to a Restock server (or not known yet): the Restock server row is on', () => {
     expect(serverRowText('restock', joined, null)).toMatch(/^On · /);
-    expect(serverRowText('connect', joined, { host: 'restock', version: '1.2.0', at: Date.now() })).toBe('Off · this phone syncs with your Restock server');
+    expect(serverRowText('connect', joined, { host: 'restock', version: '1.2.0', at: Date.now() })).toBe('Off · using your Restock server');
   });
 });

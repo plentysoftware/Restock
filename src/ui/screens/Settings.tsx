@@ -13,6 +13,7 @@ import { shareCsv } from '../../lib/csvExport';
 import { RestockNative } from '../../lib/sql/native';
 import { syncInfo, type SyncInfo } from '../../lib/sync';
 import { lastHost } from '../../lib/serverHost';
+import { deviceWord } from '../../lib/platform';
 import { isNative } from '../../stores/http';
 import { allCards, allGiftCards, eraseEverything, priceHistorySpan } from '../../lib/db';
 import { sharedOn } from '../../lib/priceShare';
@@ -37,6 +38,7 @@ import { UnblockButton } from '../Unblock';
 import { AccessibilitySettings, LookSettings } from './Look';
 import { AnimationsSettings } from './Animations';
 import { AutoBackupSettings } from './Backups';
+import { RecycleBin } from './RecycleBin';
 import { SyncOverview } from './SyncOverview';
 import { ReceiptsSettings } from './Receipts';
 import { ReaderSettings } from '../ReaderDownload';
@@ -134,7 +136,7 @@ async function eraseAll() {
     if (info?.paired && info.isOwner && (info.members ?? []).some((m) => !m.me)) {
       await confirmAction('Make another phone the owner first', {
         detail:
-          'This is the household\'s owner phone. In Settings → Sync server → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
+          'This is the household\'s owner phone. In Settings → Other ways to sync → Phones and sharing, tap another phone and choose "Make this the owner phone", sync once, then erase this one. Or remove the other phones first.',
         action: 'OK',
         danger: false,
       });
@@ -177,7 +179,7 @@ async function eraseAll() {
  * Settings' own pages, each opened from a row on the main list (0.9.13). 0.9.14: grouped for
  * someone who just wants it to work: Your shops, Everyday, Your phone, Help, then Advanced.
  */
-export type SettingsPage = 'a11y' | 'list' | 'receipts' | 'prices' | 'alerts' | 'yourdata' | 'data' | 'sync' | 'backups' | 'look' | 'animations' | 'privacy' | 'help' | 'about' | 'advanced';
+export type SettingsPage = 'a11y' | 'list' | 'receipts' | 'prices' | 'alerts' | 'yourdata' | 'data' | 'sync' | 'backups' | 'bin' | 'look' | 'animations' | 'region' | 'format' | 'privacy' | 'help' | 'about' | 'advanced';
 const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   // 0.10.7: Accessibility, its own page (it was inside Look and accessibility)
   a11y: { title: 'Accessibility' },
@@ -191,13 +193,20 @@ const SETTINGS_PAGES: Record<SettingsPage, { title: string }> = {
   // (export, import, moving) and Backups as rows of their own. What Restock has learned from the shops is Shop data.
   yourdata: { title: 'Your data' },
   data: { title: 'Shop data' },
-  // 1.2.0: Sync server (it was Household sync): Plenty Connect or a Restock server, their admin controls, and the other ways to sync
-  sync: { title: 'Sync server' },
+  // 1.2.0: Sync server (it was Household sync). 1.4.0: as in every Plenty app, Plenty Connect is the first row and
+  // this page is Other ways to sync: your own Restock server, phone to phone, a cloud folder and Home Assistant
+  sync: { title: 'Other ways to sync' },
   backups: { title: 'Backups' },
+  // 1.4.0: deletes wait here for 30 days (lib/bin.ts)
+  bin: { title: 'Recycle bin' },
   look: { title: 'Make it yours' },
   // 0.18.1: opened from Make it yours
   animations: { title: 'Animations' },
-  privacy: { title: 'Privacy and sharing' },
+  // 1.4.0: rows of their own, as in every Plenty app
+  region: { title: 'Language and region' },
+  format: { title: 'Format' },
+  // 1.4.0: Privacy and security (it was Privacy and sharing), the family's name
+  privacy: { title: 'Privacy and security' },
   help: { title: 'Help' },
   about: { title: 'About' },
   advanced: { title: 'Advanced' },
@@ -214,18 +223,27 @@ const PAGE_ABOUT: Record<Exclude<SettingsPage, 'about'>, string> = {
   alerts: 'What Restock tells you about: deals, catalogue day, recalls and reminders.',
   yourdata: 'Export and import, straight to another phone or as a file, your cards, and spreadsheets.',
   data: 'What Restock has learned from the shops: your spending, prices over time, and what’s stored on this phone.',
-  sync: 'Your household’s server: Plenty Connect or a Restock server, its admin controls, and the other ways to sync.',
+  sync: 'Your own Restock server, phone to phone, a cloud folder and Home Assistant.',
   backups: 'Automatic backups on this phone, to go back to if something goes wrong.',
+  bin: 'What you delete waits here for 30 days, then it’s gone for good.',
+  region: 'The language Restock speaks and where it works.',
+  format: 'Money, weights and volumes, and dates.',
   a11y: 'Make Restock easier to use: text size, contrast, spacing, bigger buttons and less motion.',
   look: 'Style, colours, dark mode, animations, the app icon and widgets.',
   animations: 'The opening animation and the holiday themes.',
-  privacy: 'What stays on this phone, what you choose to share, and the privacy policy.',
+  privacy: 'What stays on this phone, what you choose to share, keeping it safe, and the privacy policy.',
   help: 'The tour, sample items, checking your shops, and getting in touch.',
   advanced: 'Extra shops and tabs, the testing tools, and erasing everything.',
 };
 /** 0.16.0: each row's icon tile on the main list: an icon, and its colour. */
 type Tile = [icon: string, tone: 'green' | 'amber' | 'pink' | 'blue' | 'purple' | 'teal' | 'orange' | 'slate'];
-const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile> = {
+/** Rows on the main list that open something other than a settings page. 1.4.0: Plenty Connect (its own screen). */
+type Extra = 'cards' | 'feedback' | 'permissions' | 'connect';
+const TILES_OF: Record<SettingsPage | Extra, Tile> = {
+  connect: ['server', 'green'],
+  bin: ['trash', 'slate'],
+  region: ['online', 'teal'],
+  format: ['sliders', 'teal'],
   a11y: ['access', 'purple'],
   list: ['list', 'green'],
   receipts: ['receipt', 'teal'],
@@ -234,7 +252,7 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
   cards: ['card', 'blue'],
   yourdata: ['folder', 'blue'],
   data: ['chart', 'teal'],
-  sync: ['server', 'green'],
+  sync: ['swap', 'blue'],
   backups: ['download', 'blue'],
   privacy: ['shield', 'slate'],
   permissions: ['lock', 'amber'],
@@ -247,18 +265,23 @@ const TILES_OF: Record<SettingsPage | 'cards' | 'feedback' | 'permissions', Tile
 };
 /** The main list's groups of rows, in order (Feedback sits in Help; Advanced is last). */
 // 0.11.1: Permissions is a row of its own under Your phone (it was inside Privacy and sharing).
-type Group = { title: string; pages: (SettingsPage | 'cards' | 'feedback' | 'permissions')[] };
+type Group = { title: string; pages: (SettingsPage | Extra)[] };
 /** 1.2.0: the Plenty apps' order (PLENTY-STANDARD §7): the server, then Your data and Backups. Your shops and Inventory follow. */
+// 1.4.0: the Plenty Software Standard §8: Plenty Connect first, with Other ways to sync under it, then Your data,
+// Backups and the Recycle bin.
 const GROUPS_TOP: Group[] = [
-  { title: 'Sync', pages: ['sync'] },
-  { title: 'Your data', pages: ['yourdata', 'backups'] },
+  { title: '', pages: ['connect', 'sync'] },
+  { title: 'Your data', pages: ['yourdata', 'backups', 'bin'] },
 ];
 /** 1.2.0: Restock's own pages, then Notifications with Permissions under it, the look, privacy, Advanced and help. */
+// 1.4.0: Permissions its own section under Notifications; Language and region and Format with the look; Advanced its own.
 const GROUPS: Group[] = [
   { title: 'Everyday', pages: ['list', 'receipts', 'prices', 'cards', 'data'] },
-  { title: 'Notifications', pages: ['alerts', 'permissions'] },
-  { title: 'Look', pages: ['look', 'a11y'] },
-  { title: 'Privacy', pages: ['privacy', 'advanced'] },
+  { title: 'Notifications', pages: ['alerts'] },
+  { title: 'Permissions', pages: ['permissions'] },
+  { title: 'Look', pages: ['look', 'a11y', 'region', 'format'] },
+  { title: 'Privacy', pages: ['privacy'] },
+  { title: 'Advanced', pages: ['advanced'] },
   { title: 'Help', pages: ['help', 'feedback', 'about'] },
 ];
 
@@ -338,13 +361,20 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   const on = (p: SettingsPage | 'hub') => (p === 'hub' ? !page : page === p || all);
   // 0.21.0: the main list is names and icons only: each page says what it covers on the card at its top.
   // A row keeps a line only where it tells you something you'd otherwise have to open the page to learn.
-  const pageSub = (p: SettingsPage | 'cards' | 'feedback' | 'permissions'): string => (p === 'cards' && cardCount ? `${cardCount} added` : '');
-  const open = (p: SettingsPage | 'cards' | 'feedback' | 'permissions') =>
-    onOpen && p !== 'cards' && p !== 'feedback' && p !== 'permissions'
-      ? onOpen(p)
-      : p === 'cards' ? nav.push({ name: 'cards' }) : p === 'feedback' ? nav.push({ name: 'feedback' }) : p === 'permissions' ? nav.push({ name: 'permissions' }) : nav.push({ name: 'settings', page: p });
-  const titleOf = (p: SettingsPage | 'cards' | 'feedback' | 'permissions') =>
-    p === 'cards' ? 'Cards' : p === 'feedback' ? 'Send feedback' : p === 'permissions' ? 'Permissions' : SETTINGS_PAGES[p].title;
+  const pageSub = (p: SettingsPage | Extra): string => (p === 'cards' && cardCount ? `${cardCount} added` : '');
+  // 1.4.0: Plenty Connect: joining it, or its page; on a Restock server, a page that says why it's off
+  const openConnect = () => {
+    const host = syncShown?.server ? (lastHost()?.host ?? 'restock') : null;
+    nav.push(host === 'restock' ? { name: 'serverOff', kind: 'connect' } : host === 'connect' ? { name: 'restockServer' } : { name: 'restockServer', want: 'connect' });
+  };
+  const open = (p: SettingsPage | Extra) =>
+    p === 'connect'
+      ? openConnect()
+      : onOpen && p !== 'cards' && p !== 'feedback' && p !== 'permissions'
+        ? onOpen(p)
+        : p === 'cards' ? nav.push({ name: 'cards' }) : p === 'feedback' ? nav.push({ name: 'feedback' }) : p === 'permissions' ? nav.push({ name: 'permissions' }) : nav.push({ name: 'settings', page: p });
+  const titleOf = (p: SettingsPage | Extra) =>
+    p === 'connect' ? 'Plenty Connect' : p === 'cards' ? 'Cards' : p === 'feedback' ? 'Send feedback' : p === 'permissions' ? 'Permissions' : SETTINGS_PAGES[p].title;
 
   const row = (title: string, sub: string, onClick: () => void, tile?: Tile, here?: boolean, search?: string) => (
     <button className="row" onClick={onClick} aria-current={here ? 'page' : undefined} data-search={search}>
@@ -363,10 +393,12 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
   /** 1.2.0: groups of rows on the main list, each under its own heading. */
   const groupsOf = (groups: Group[]) =>
     groups.map((g) => (
-      <Fragment key={g.title}>
-        <div className="eyebrow" data-search-hide="1">
-          {g.title}
-        </div>
+      <Fragment key={g.title || g.pages.join()}>
+        {g.title && (
+          <div className="eyebrow" data-search-hide="1">
+            {g.title}
+          </div>
+        )}
         <div className="card flush" data-search-hide="1">
           {g.pages.map((p) => (
             <Fragment key={p}>{row(titleOf(p), pageSub(p), () => open(p), TILES_OF[p], p === current)}</Fragment>
@@ -458,7 +490,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
                   () => open(p),
                   TILES_OF[p],
                   false,
-                  p === 'cards' ? 'loyalty gift' : p === 'feedback' ? 'bug report contact' : p === 'permissions' ? 'camera location notifications allow' : p === 'about' ? 'version licence credits' : PAGE_ABOUT[p],
+                  p === 'connect' ? 'plenty connect household server join sync' : p === 'cards' ? 'loyalty gift' : p === 'feedback' ? 'bug report contact' : p === 'permissions' ? 'camera location notifications allow' : p === 'about' ? 'version licence credits' : PAGE_ABOUT[p],
                 )}
               </Fragment>
             ))}
@@ -623,7 +655,7 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
         <>
           {/* 0.9.1: sync and backups in one place. 0.17.0: two pages: Sync keeps phones the same; Backups are how you go back. */}
           <div className={all ? 'eyebrow' : 'sr-only'} id="s-sync" data-search="household plenty connect restock server admin">
-            Sync server
+            Other ways to sync
           </div>
           {/* 0.9.3: the household on top, how the phones sync, then backups. Any of the three counts as kept elsewhere. */}
           <SyncOverview settings={settings} info={syncShown} onInfo={setSyncShown} haSummary={haSummary} />
@@ -725,7 +757,72 @@ function SettingsBody({ page, side, onOpen, current }: { page?: SettingsPage; /*
           <p className="small group-note">To move to a new phone or make a file now: Settings → Your data → Export data.</p>
         </>
       )}
-      {on('a11y') && <AccessibilitySettings settings={settings} />}
+      {/* 1.4.0: the recycle bin (lib/bin.ts) */}
+      {on('bin') && <RecycleBin />}
+            {on('a11y') && <AccessibilitySettings settings={settings} />}
+      {/* 1.4.0: Language and region, and Format, as in every Plenty app. Restock works with Australian shops, so these
+          say what it uses; there's nothing to change yet. */}
+      {on('region') && (
+        <>
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-region" data-search="language english australia region country">
+            Language and region
+          </div>
+          <div className="card flush">
+            <div className="row">
+              <span className="grow">
+                <span className="title">Language</span>
+              </span>
+              <span className="row-value">English (Australia)</span>
+            </div>
+            <div className="row">
+              <span className="grow">
+                <span className="title">Region</span>
+              </span>
+              <span className="row-value">Australia</span>
+            </div>
+          </div>
+          <p className="small group-note">
+            Restock works with Australian shops, so it speaks Australian English and uses Australia’s prices.{' '}
+            <Brief title="Other languages and regions">Restock reads prices from Australian shops’ websites. Other languages and countries may come later.</Brief>
+          </p>
+        </>
+      )}
+      {on('format') && (
+        <>
+          <div className={all ? 'eyebrow' : 'sr-only'} id="s-format" data-search="money currency dollars units metric kilos litres dates format">
+            Format
+          </div>
+          <div className="card flush">
+            <div className="row">
+              <span className="grow">
+                <span className="title">Money</span>
+              </span>
+              <span className="row-value">Australian dollars ($)</span>
+            </div>
+            <div className="row">
+              <span className="grow">
+                <span className="title">Weights and volumes</span>
+              </span>
+              <span className="row-value">g, kg, mL, L</span>
+            </div>
+            <div className="row">
+              <span className="grow">
+                <span className="title">Dates</span>
+              </span>
+              <span className="row-value">9 December 2026</span>
+            </div>
+            <div className="row">
+              <span className="grow">
+                <span className="title">Times</span>
+              </span>
+              <span className="row-value">As your {deviceWord()} shows them</span>
+            </div>
+          </div>
+          <p className="small group-note">
+            Prices are compared by the kilo, the litre or each, whichever the shops use for that kind of thing.
+          </p>
+        </>
+      )}
       {on('animations') && (
         <>
           <div className={all ? 'eyebrow' : 'sr-only'} id="s-animations">

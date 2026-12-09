@@ -62,13 +62,16 @@ describe('every Settings page opens the same way', () => {
     receipts: 'Receipts',
     prices: 'Prices and deals',
     alerts: 'Notifications',
-    sync: 'Sync server',
+    sync: 'Other ways to sync',
     yourdata: 'Your data',
     backups: 'Backups',
     a11y: 'Accessibility',
     look: 'Make it yours',
     animations: 'Animations',
-    privacy: 'Privacy and sharing',
+    privacy: 'Privacy and security',
+    bin: 'Recycle bin',
+    region: 'Language and region',
+    format: 'Format',
     help: 'Help',
     advanced: 'Advanced',
   };
@@ -122,12 +125,13 @@ describe('every Settings page opens the same way', () => {
     await show(<SettingsScreen />, 'more');
     const rows = [...document.querySelectorAll<HTMLElement>('button.row')].filter((r) => r.querySelector('.row-tile'));
     const names = rows.map((r) => r.querySelector('.title')?.textContent);
-    for (const n of ['Sync server', 'Your data', 'Backups', 'Accessibility', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Shop data', 'Privacy and sharing', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
+    for (const n of ['Plenty Connect', 'Other ways to sync', 'Your data', 'Backups', 'Recycle bin', 'Accessibility', 'Language and region', 'Format', 'Shopping list', 'Receipts', 'Prices and deals', 'Notifications', 'Cards', 'Shop data', 'Privacy and security', 'Permissions', 'Make it yours', 'Help', 'Send feedback', 'About', 'Advanced'])
       expect(names, n).toContain(n);
-    for (const old of ['Shopping list and receipts', 'Sync', 'Look and colours', 'Household sync']) expect(names).not.toContain(old);
-    // 1.2.0: the Plenty apps' order (PLENTY-STANDARD §7): the server first, Your data and Backups, Restock's own
-    // pages, Notifications with Permissions straight under it, the look, privacy, Advanced, then help.
-    const order = ['Sync server', 'Your data', 'Backups', 'Shopping list', 'Notifications', 'Permissions', 'Make it yours', 'Accessibility', 'Privacy and sharing', 'Advanced', 'Help', 'Send feedback', 'About'];
+    for (const old of ['Shopping list and receipts', 'Sync', 'Sync server', 'Look and colours', 'Household sync', 'Privacy and sharing']) expect(names).not.toContain(old);
+    // 1.4.0: the Plenty Software Standard §8: Plenty Connect with Other ways to sync under it, Your data, Backups and the
+    // Recycle bin, Restock's own pages, Notifications with Permissions straight under it, the look (with Language and
+    // region and Format), Privacy and security, Advanced, then help.
+    const order = ['Plenty Connect', 'Other ways to sync', 'Your data', 'Backups', 'Recycle bin', 'Shopping list', 'Notifications', 'Permissions', 'Make it yours', 'Accessibility', 'Language and region', 'Format', 'Privacy and security', 'Advanced', 'Help', 'Send feedback', 'About'];
     const at = order.map((n) => names.indexOf(n));
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(names.indexOf('Permissions')).toBe(names.indexOf('Notifications') + 1);

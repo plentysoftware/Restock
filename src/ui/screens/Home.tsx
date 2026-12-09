@@ -125,9 +125,8 @@ export function HomeScreen() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div className="sub">{today}</div>
         <div className="topbar">
-          {/* 0.12.5: no Settings cog here; Settings is in More */}
           {/* 0.16.0: with the person's name, when they gave one, and the holiday's hello */}
-          <h1>
+          <h1 style={{ flex: 1 }}>
             {holidayGreeting(holidayNow(settings), greeting())}
             {nameOf(settings) && (
               <>
@@ -139,6 +138,10 @@ export function HomeScreen() {
               </>
             )}
           </h1>
+          {/* 1.4.0: the settings cog at the top right, as in every Plenty app (Settings is in More too) */}
+          <button className="icon-btn home-cog" aria-label="Settings" onClick={() => nav.push({ name: 'settings' })}>
+            <Icon name="settings" size={22} />
+          </button>
         </div>
         {/* 0.10.10: Cards and Receipts live in More only. 0.12.2: the catalogues are here again, as buttons. */}
         <div className="checkline">

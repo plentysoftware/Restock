@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.3.1" src="https://img.shields.io/badge/version-1.3.1-ffcd00">
+  <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-131">New in 1.3.1</a> ·
+  <a href="#new-in-140">New in 1.4.0</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -145,6 +145,17 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/plentysoftware/Restock/releases).
 
+## New in 1.4.0
+
+- **Join Plenty Connect with no QR code.** On a phone that's already on Plenty Connect, Restock offers **Join Home as Declan** (your household and your name): one tap. The Plenty Connect app lists Restock with the other apps too, joins it with **Join all my apps**, and shows Restock's page with **Sync now** and **Resync**. Scanning a QR code is still there as the second choice, and the only one on iPhone. Needs Plenty Connect 0.22.0.
+- **Settings in the Plenty apps' order.** **Plenty Connect** is the first row, with **Other ways to sync** under it (your own Restock server, phone to phone, a cloud folder and Home Assistant). The server you don't use says why it's off. **Privacy and security**, **Language and region** and **Format** are named as in every Plenty app.
+- **A recycle bin.** Anything you delete (a pantry item, list lines, a card, receipts, a category) waits in Settings → **Recycle bin** for 30 days. **Put back** brings it back, on your household's other phones too; **Empty bin** lets it go now.
+- **The settings cog** is back at the top right of Home, as in every Plenty app (Settings is in More too), and the tab bar meets the edges of the screen with the same curve as the top.
+- **Reset to default** in Make it yours: Restock's own navy, gold and green in one tap. Animations and accessibility stay as they are.
+- **Card numbers stay private.** Cards and their barcodes are kept out of screenshots and the recent-apps preview on Android.
+- **Home Assistant through Plenty Connect.** Plenty Connect shares its Home Assistant with Restock, so the Home Assistant row shows **Linked through Plenty Connect** once Restock's list is picked there.
+- Android's **App settings** button opens Restock's Settings.
+
 ## New in 1.3.1
 
 - **Installs next to the Plenty apps.** 1.3.0 wouldn't install on a phone with one of the Plenty apps ("duplicate permission"). Restock and the Plenty apps aren't signed with the same key, so Restock joins Plenty Connect with its QR code or a typed code, not through the other Plenty apps.
@@ -248,9 +259,9 @@ Android 8.0 or newer, including de-Googled phones. Pick one:
 
 All three Android ways are the same APK, signed with the same key, so you can switch between them and updates install over the top. Nothing is lost.
 
-**Check your download (optional):** each release lists the APK's SHA-256 checksum. On Linux, `sha256sum restock-1.3.1.apk` (on macOS, `shasum -a 256 restock-1.3.1.apk`) should print the same.
+**Check your download (optional):** each release lists the APK's SHA-256 checksum. On Linux, `sha256sum restock-1.4.0.apk` (on macOS, `shasum -a 256 restock-1.4.0.apk`) should print the same.
 
-**Moving to a new phone?** On the old phone, Settings → Your data → **Export data**, then **Import from backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead.
+**Moving to a new phone?** On the old phone, Settings → Your data → **Export data**, then **Import from backup** on the new phone's first screen. If your household syncs, the new phone can **Join your household** (or **Join your server**) instead.
 
 **Build it yourself:** see **[BUILD.md](BUILD.md)**. About 20 minutes the first time, on Linux, macOS or Windows.
 
@@ -381,7 +392,7 @@ Settings → **Your data** shows at a glance how your sync and backups stand, an
 <details>
 <summary><strong>How do I move to a new phone?</strong></summary>
 
-On the old phone, Settings → Your data → **Export data**, then choose **Import from backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead, and everything comes across.
+On the old phone, Settings → Your data → **Export data**, then choose **Import from backup** on the new phone's first screen. If your household syncs, the new phone can **Join your household** (or **Join your server**) instead, and everything comes across.
 </details>
 
 <details>
@@ -459,7 +470,7 @@ Please don't post anything private (card numbers, PINs, backup files, export fil
 
 ## Roadmap
 
-**Restock 1.0 is out** (1.3.1 now). Versions 0.20.0 to 0.21.1 were release candidates, and every version before 0.20.0 a beta, as the Releases page labels them. From here there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
+**Restock 1.0 is out** (1.4.0 now). Versions 0.20.0 to 0.21.1 were release candidates, and every version before 0.20.0 a beta, as the Releases page labels them. From here there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
 
 **✅ Out now**
 - **Your own Restock server, as the house:** name it, add phones from its web page, and each phone chooses what it shares. It syncs around the clock, runs Home Assistant for everyone, and keeps each phone's backup.

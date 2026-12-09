@@ -183,6 +183,10 @@ function rowsSame(a: Row | null | undefined, b: Row | null | undefined, skipVola
 interface ActOptions {
   /** Steps with the same key within a few seconds become one (the + button pressed three times). */
   merge?: string;
+  /** 1.4.0: files the action leaves on the phone for the recycle bin (a deleted receipt's photos), deleted when it's emptied. */
+  binFiles?: string[];
+  /** 1.4.0: not for the recycle bin (Put back itself, a tidy-up). */
+  noBin?: boolean;
 }
 interface ActContext {
   /** Something outside the database to put back too (a receipt's photo). */
@@ -248,17 +252,51 @@ export function background<T>(fn: () => Promise<T>): Promise<T> {
  */
 export function act<T>(label: string | ((result: T) => string | null | undefined), change: (ctx: ActContext) => Promise<T>, opts: ActOptions = {}): Promise<T> {
   return enqueue(async () => {
-    const { result, held } = await record(change);
+    const { result, held } = await record(change, opts.binFiles);
     const text = typeof label === 'function' ? label(result) : label;
-    if (held && text) push(held, text, opts.merge);
+    if (held && text) {
+      // 1.4.0: what someone deleted also goes in the recycle bin for 30 days (bin.ts); the first time, the
+      // Undo message says so
+      const more = binHook && !opts.noBin ? await binHook(held, text, held.files).catch(() => '') : '';
+      push(held, text + (more || ''), opts.merge);
+    }
     return result;
   });
 }
 
-type Recorded = Pick<Held, 'before' | 'after' | 'extra'>;
+/**
+ * 1.4.0 (the recycle bin): told about each action that deleted something, with the rows as they were and as they
+ * are now. Answers words to add to the Undo message (the first time only), or nothing.
+ */
+type BinHook = (rec: { before: Map<string, Map<string, Row | null>>; after: Map<string, Map<string, Row | null>> }, label: string, files: string[]) => Promise<string | undefined>;
+let binHook: BinHook | undefined;
+export function setBinHook(fn: BinHook | undefined): void {
+  binHook = fn;
+}
+
+/**
+ * 1.4.0: the statements that put a step's deleted rows back, and its changed rows as they were where nobody has
+ * changed them since: Undo's, without taking away anything the step made (a recycle bin's Put back can be weeks later).
+ */
+export async function bringBackOps(rec: { before: Map<string, Map<string, Row | null>>; after: Map<string, Map<string, Row | null>> }): Promise<{ ops: SqlOp[]; back: number }> {
+  const before = new Map<string, Map<string, Row | null>>();
+  for (const [table, rows] of rec.before) {
+    if (!(table in KEYS)) continue;
+    const m = new Map<string, Row | null>();
+    for (const [pk, was] of rows) if (was) m.set(pk, was);
+    before.set(table, m);
+  }
+  const { ops, back } = await undoOps({ before, after: rec.after });
+  return { ops, back };
+}
+
+/** 1.4.0: runs statements as an action of their own (Put back from the recycle bin), so it can be undone too. */
+export const actOps = (label: string, ops: SqlOp[]) => act(label, async () => void (ops.length && (await runOps(ops))), { noBin: true });
+
+type Recorded = Pick<Held, 'before' | 'after' | 'extra'> & { files: string[] };
 
 /** Runs a change, seeing its writes; what it changed, or no `held` if nothing did. */
-async function record<T>(change: (ctx: ActContext) => Promise<T>): Promise<{ result: T; held?: Recorded }> {
+async function record<T>(change: (ctx: ActContext) => Promise<T>, files: string[] = []): Promise<{ result: T; held?: Recorded }> {
   const c: Capture = { before: new Map(), priceKeys: new Map(), extra: [] };
   capture = c;
   let result: T;
@@ -294,7 +332,7 @@ async function record<T>(change: (ctx: ActContext) => Promise<T>): Promise<{ res
     }
     after.set(table, m);
   }
-  return { result, held: changedAny ? { before: c.before, after, extra: c.extra } : undefined };
+  return { result, held: changedAny ? { before: c.before, after, extra: c.extra, files } : undefined };
 }
 
 function push(rec: Recorded, label: string, merge?: string) {

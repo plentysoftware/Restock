@@ -176,7 +176,7 @@ export function PriceHistorySettings({ settings }: { settings: Settings }) {
           <span className="grow">
             <span className="title">{SHARED_TITLE}</span>
             <span className="small">
-              {on ? 'On' : 'Off'} · in Privacy and sharing
+              {on ? 'On' : 'Off'} · in Privacy and security
             </span>
           </span>
           <Icon name="chevron" size={18} />

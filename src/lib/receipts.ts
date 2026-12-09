@@ -1,7 +1,7 @@
 import { SHOPS, type Section, type StoreChain } from '../shops';
 import type { Receipt, Settings } from '../types';
 import { allReceipts, deleteReceipts, getSettings } from './db';
-import { deletePhoto, readPhoto, writePhoto } from './receiptFiles';
+import { deletePhoto } from './receiptFiles';
 import { act, background } from './undo';
 import { KEEP_MONTHS } from './settingsCheck';
 
@@ -53,24 +53,15 @@ export async function removeReceipts(list: Receipt[]): Promise<void> {
 }
 
 /**
- * 0.9.5 (undo): delete receipts so Undo brings them back, photos too (kept in memory until the
- * Undo is gone).
+ * 0.9.5 (undo): delete receipts so Undo brings them back, photos too. 1.4.0: the photos stay on the phone while the
+ * receipts wait in the recycle bin (bin.ts), so Undo and Put back both find them; emptying the bin deletes them.
  */
-export const removeReceiptsUndoable = (list: Receipt[], label: string) =>
-  act(label, async (ctx) => {
-    const photos: [string, string][] = [];
-    for (const r of list)
-      for (const path of [r.photo, ...(r.pages ?? [])])
-        if (path) {
-          const data = await readPhoto(path);
-          if (data) photos.push([path, data]);
-        }
-    if (photos.length)
-      ctx.onUndo(async () => {
-        for (const [path, data] of photos) await writePhoto(path, data);
-      });
-    await removeReceipts(list);
-  });
+export const removeReceiptsUndoable = (list: Receipt[], label: string) => {
+  const files = list.flatMap((r) => [r.photo, ...(r.pages ?? [])]).filter((p): p is string => !!p);
+  return act(label, async () => {
+    await deleteReceipts(list.map((r) => r.id));
+  }, { binFiles: files });
+};
 
 // ---------- reading a receipt ----------
 

@@ -153,8 +153,13 @@ export function PriceHelperSettings({ settings }: { settings: Settings }) {
                   : r.status === 401 || r.status === 403
                     ? "The collector answered, but didn't take that key"
                     : r.status
-                      ? `The collector answered HTTP ${r.status}`
-                      : `Couldn't reach the collector${r.error ? ` (${r.error})` : ''}`,
+                      ? // 1.4.0: in words, never a bare error code
+                        r.status >= 500
+                        ? 'The collector answered but something went wrong there. Try again later.'
+                        : r.status === 404
+                          ? "The collector answered, but that address isn't its address for prices. Check the address."
+                          : "The collector answered, but didn't take the test. Check the address and the key."
+                      : "Couldn't reach the collector. Check the address, and that this phone is online.",
               );
             } finally {
               setTesting(false);

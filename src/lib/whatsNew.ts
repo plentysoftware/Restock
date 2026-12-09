@@ -13,13 +13,17 @@ export interface VersionNotes {
 
 export const WHATS_NEW: VersionNotes[] = [
   {
-    version: '1.3.1',
-    about: 'Fixes 1.3.0 not installing next to the Plenty apps.',
+    version: '1.4.0',
+    about: 'Join Plenty Connect with no QR code, Settings in the Plenty apps’ order, and a recycle bin.',
     changes: [
-      'Restock 1.3.0 wouldn’t install on a phone that has one of the Plenty apps (“duplicate permission”). 1.3.1 installs over 1.2.0 or 1.3.0 as usual, and nothing is lost.',
-      'Restock and the Plenty apps aren’t signed with the same key, so on Android Restock joins Plenty Connect with its QR code or a typed code, not through the other Plenty apps.',
+      'On a phone that’s already on Plenty Connect, Restock offers to join it as you, with one tap: no QR code. The Plenty Connect app lists Restock with your other apps, joins it, and can Sync now or Resync it. Needs Plenty Connect 0.22.0.',
+      'Settings in the Plenty apps’ order: Plenty Connect first, with Other ways to sync under it (your own Restock server, phone to phone, a cloud folder and Home Assistant). The server you don’t use says why it’s off. Privacy and security, Language and region and Format are named as in every Plenty app.',
+      'A recycle bin: anything you delete waits in Settings → Recycle bin for 30 days. Put back brings it back, on your household’s other phones too.',
+      'The settings cog is back at the top right of Home, and the tab bar meets the edges of the screen.',
+      'Reset to default in Make it yours brings back Restock’s own colours in one tap.',
+      'Cards and their barcodes are kept out of screenshots on Android.',
     ],
-    inStores: ['Fixes 1.3.0 not installing next to the Plenty apps.'],
+    inStores: ['Settings in the Plenty apps’ order, and a recycle bin.', 'Card numbers kept out of screenshots.'],
   },
 ];
 

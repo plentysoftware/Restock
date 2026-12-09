@@ -61,6 +61,8 @@ export type Screen =
   | { name: 'wifiSync'; apple?: boolean }
   /** 0.15.0: `code`: a server's Add a phone code already scanned (the first screen's Join your household). */
   | { name: 'restockServer'; code?: string; /** 0.18.3: from the first screen: once joined, Home. */ fromSetup?: boolean; /** 1.2.0: Plenty Connect or a Restock server, as picked on the Sync server page */ want?: 'connect' | 'restock'; /** 1.3.0: a Plenty Connect QR code to join with */ connectLink?: string; /** 1.3.0: join through this Plenty app (Android) */ family?: string }
+  /** 1.4.0: the server this phone doesn't use, explained (screens/ServerOff.tsx). */
+  | { name: 'serverOff'; kind: 'connect' | 'restock' }
   /** 0.18.3: an admin phone's Server admin (screens/ServerAdmin.tsx). */
   | { name: 'serverAdmin'; page?: 'phones' | 'passphrase' | 'settings' | 'backups' }
   /** 0.9.3: Settings → Home Assistant (the shopping list both ways). */

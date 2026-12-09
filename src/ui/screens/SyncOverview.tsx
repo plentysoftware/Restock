@@ -135,9 +135,11 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
             </button>
           </div>
           {/* 1.2.0: the servers first, Plenty Connect recommended (SyncServers.tsx) */}
-          <h3 className="group-head">Sync server</h3>
-          <SyncServers info={info} onInfo={onInfo} />
-          <h3 className="group-head">Other ways to sync</h3>
+          {/* 1.4.0: Plenty Connect is Settings' first row; this page is the other ways: your own Restock server, then
+              phone to phone, a cloud folder and Home Assistant */}
+          <h3 className="group-head">Your own Restock server</h3>
+          <SyncServers info={info} onInfo={onInfo} only="restock" />
+          <h3 className="group-head">Without a server</h3>
           {/* 0.13.2: what's recommended goes by what the phone can do and what most households have.
               Android: Phone sharing first (no account, no server). iPhone and iPad: iCloud first. A
               Restock server is for people who run one, so it's listed last and isn't "Recommended". */}
@@ -254,9 +256,11 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
           )}
 
           {/* 1.2.0: the servers and their admin controls (SyncServers.tsx), then the other ways to sync */}
-          <h3 className="group-head">Sync server</h3>
-          <SyncServers info={info} onInfo={onInfo} />
-          <h3 className="group-head">Other ways to sync</h3>
+          {/* 1.4.0: Plenty Connect is Settings' first row; this page is the other ways: your own Restock server, then
+              phone to phone, a cloud folder and Home Assistant */}
+          <h3 className="group-head">Your own Restock server</h3>
+          <SyncServers info={info} onInfo={onInfo} only="restock" />
+          <h3 className="group-head">Without a server</h3>
           <div className="card flush">
             {/* 0.13.2: only the ways this device can sync (an iPhone or iPad can't do every one yet) */}
             {(!ios || canSync('wifi')) &&

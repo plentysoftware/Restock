@@ -6,6 +6,12 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.3.1',
+    about: 'Fixes 1.3.0 not installing next to the Plenty apps.',
+    changes: ['Restock 1.3.0 wouldn’t install on a phone that has one of the Plenty apps (“duplicate permission”). 1.3.1 installs over 1.2.0 or 1.3.0 as usual, and nothing is lost.'],
+    inStores: ['Fixes 1.3.0 not installing next to the Plenty apps.'],
+  },
+  {
     version: '1.3.0',
     about: 'Join Plenty Connect like every Plenty app, a tidier Sync server page, and last week’s specials hidden at a shop Restock couldn’t check.',
     changes: [

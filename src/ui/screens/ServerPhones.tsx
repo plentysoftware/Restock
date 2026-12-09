@@ -125,7 +125,7 @@ function AddSheet({ onClose, onJoined, known }: { onClose: () => void; onJoined:
           </span>
           <PairingQr code={code.code} label={`Code for ${code.label} to scan`} />
           <span className="small">
-            On the new phone or tablet: Restock → Settings → Sync server → Join your server → Scan. Works once, for{' '}
+            On the new phone or tablet: Restock → Settings → Other ways to sync → Restock server → Scan. Works once, for{' '}
             {left >= 60 ? `${Math.ceil(left / 60)} more min` : `${left} more seconds`}.
           </span>
           <CodeText code={code.code} />

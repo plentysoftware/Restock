@@ -91,6 +91,7 @@ const ApprovalSheetLazy = () => (
 );
 const ApprovalSheetPart = lazy(() => import('./ApprovalSheet').then((m) => ({ default: m.ApprovalSheet })));
 const CardsScreen = lazyScreen(() => import('./screens/Cards').then((m) => m.CardsScreen));
+const ServerOffScreen = lazyScreen(() => import('./screens/ServerOff').then((m) => m.ServerOffScreen));
 const CataloguesScreen = lazyScreen(() => import('./screens/Catalogues').then((m) => m.CataloguesScreen));
 const PermissionsScreen = lazyScreen(() => import('./screens/Permissions').then((m) => m.PermissionsScreen));
 const HouseholdScreen = lazyScreen(() => import('./screens/Household').then((m) => m.HouseholdScreen));
@@ -118,6 +119,8 @@ import { wireHomeAssistant } from '../lib/homeAssistant';
 import { padSide, usePadWide, type PadSide } from './padWide';
 import { isIos } from '../lib/platform';
 import { onUndo, undo as undoStep, undoneText } from '../lib/undo';
+// 1.4.0: deletes land in the recycle bin (it hooks into undo.ts)
+import '../lib/bin';
 import { canLeave, getSettings as shownSettings, hasUnsaved } from '../lib/settingsDraft';
 import { askLeave } from '../lib/confirm';
 
@@ -476,6 +479,8 @@ function RestockApp() {
         setStack([]);
       } else if (a.action === 'daily') nav.setTab('pantry');
       else if (a.action === 'cards') setStack([{ name: 'cards' }]);
+      // 1.4.0: Android's App settings button
+      else if (a.action === 'settings') setStack([{ name: 'settings' }]);
       else if (a.action === 'sync') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'sync' }]);
       // 0.18.1: a change to the server's phones (lib/adminNotices.ts) opens the server's page
       else if (a.action === 'serverPhones') setStack([{ name: 'settings' }, { name: 'settings', page: 'sync' }, { name: 'serverAdmin' }, { name: 'serverAdmin', page: 'phones' }]);
@@ -613,7 +618,7 @@ function RestockApp() {
       if (!raw) return;
       localStorage.removeItem('restock.mended');
       const m = JSON.parse(raw) as { at: number; text: string };
-      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings → Sync server.`);
+      if (Date.now() - m.at < 10 * 60_000) toast(`${m.text} If this phone shares a household, press Resync in Settings (Plenty Connect, or Other ways to sync).`);
     } catch {
       // Nothing to say.
     }
@@ -658,6 +663,7 @@ function RestockApp() {
                   <SyncScreen invite={(stack[stack.length - 1] as { invite?: boolean }).invite} />
                 ))}
               {stack[stack.length - 1].name === 'restockServer' && <RestockServerScreen code={(stack[stack.length - 1] as { code?: string }).code} fromSetup={(stack[stack.length - 1] as { fromSetup?: boolean }).fromSetup} want={(stack[stack.length - 1] as { want?: 'connect' | 'restock' }).want} connectLink={(stack[stack.length - 1] as { connectLink?: string }).connectLink} family={(stack[stack.length - 1] as { family?: string }).family} />}
+              {stack[stack.length - 1].name === 'serverOff' && <ServerOffScreen kind={(stack[stack.length - 1] as { kind: 'connect' | 'restock' }).kind} />}
               {stack[stack.length - 1].name === 'serverAdmin' && <ServerAdminScreen page={(stack[stack.length - 1] as { page?: 'phones' | 'passphrase' | 'settings' | 'backups' }).page} />}
               {stack[stack.length - 1].name === 'homeAssistant' && <HomeAssistantScreen />}
               {stack[stack.length - 1].name === 'household' && <HouseholdScreen />}
@@ -748,6 +754,7 @@ function RestockApp() {
           </Suspense>
         )}
         {top.name === 'restockServer' && <RestockServerScreen code={top.code} fromSetup={top.fromSetup} want={top.want} connectLink={top.connectLink} family={top.family} />}
+        {top.name === 'serverOff' && <ServerOffScreen kind={top.kind} />}
         {top.name === 'serverAdmin' && <ServerAdminScreen page={top.page} />}
         {top.name === 'homeAssistant' && <HomeAssistantScreen />}
         {top.name === 'household' && <HouseholdScreen />}

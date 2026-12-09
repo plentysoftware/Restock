@@ -270,7 +270,8 @@ describe('0.13.2: the screens', () => {
   it('1.2.0: the servers come first, Plenty Connect recommended; then Phone sharing first on Android, iCloud first on iPhone', () => {
     const o = read('../ui/screens/SyncOverview.tsx');
     expect(o).toContain("(ios ? (['folder', 'wifi'] as const) : (['wifi', 'folder'] as const))");
-    expect(o.indexOf('<SyncServers')).toBeLessThan(o.indexOf('Other ways to sync'));
+    // 1.4.0: Plenty Connect is Settings' first row; this page (Other ways to sync) has the Restock server, then the rest
+    expect(o.indexOf('<SyncServers')).toBeLessThan(o.indexOf('Without a server'));
     const servers = read('../ui/screens/SyncServers.tsx');
     expect(servers).toContain("{kind === 'connect' && <span className=\"tag good rec-tag\">Recommended</span>}");
     expect(read('../ui/screens/RestockServer.tsx')).toContain('If you run one');

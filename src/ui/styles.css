@@ -8854,3 +8854,50 @@ textarea.input {
   inset: -4px;
   border-radius: 50%;
 }
+
+/* ---------- 1.4.0: in line with the Plenty apps (the Plenty Software Standard §5) ----------
+   The tab bar touches the screen's edges and its bottom, with the same curve as the navy top (it
+   floated as a pill). The open tab keeps its gold pill. Wide screens and Simple are as they were. */
+.app:not(.pad-wide) > .tabs,
+:root:not([data-style='simple']) .app:not(.pad-wide) > .tabs,
+:root[data-os='android'] .app:not(.pad-wide) > .tabs,
+:root[data-os='android']:not([data-style='simple']) .app:not(.pad-wide) > .tabs {
+  margin: 0;
+  padding: 8px 10px calc(var(--bottom) + 8px);
+  border: 0;
+  border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+}
+@media (min-width: 700px) {
+  .app:not(.pad-wide) > .tabs,
+  :root:not([data-style='simple']) .app:not(.pad-wide) > .tabs {
+    width: auto;
+    margin: 0;
+    padding-left: max(10px, calc((100% - 620px) / 2));
+    padding-right: max(10px, calc((100% - 620px) / 2));
+  }
+}
+:root[data-style='simple'] .app:not(.pad-wide) > .tabs {
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+}
+/* 1.4.0: a value on the right of a settings row (Language and region, Format), in one colour, lined up */
+.row .row-value {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+/* 1.4.0: the recycle bin's rows and its two buttons */
+.bin-row .btn.small {
+  flex: none;
+}
+.bin-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+/* 1.4.0: Make it yours → Reset to default, at the foot of the card */
+.look-reset {
+  align-self: stretch;
+}

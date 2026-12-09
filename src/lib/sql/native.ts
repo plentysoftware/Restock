@@ -110,6 +110,8 @@ interface RestockNativePlugin {
   // ---------- 0.6.0 ----------
   /** Switch the launcher icon to one of the built-in colours (see lib/looks.ts). */
   setAppIcon(opts: { id: string }): Promise<{ ok: boolean }>;
+  /** 1.4.0: keep this screen out of screenshots and the recent-apps preview (card numbers, PINs). */
+  setSecure(opts: { on: boolean }): Promise<void>;
   /** Turn the once-a-day recall check on or off. */
   scheduleRecalls(opts: { enabled: boolean }): Promise<void>;
   /** Check the official recall lists now (the same check as the daily one). */
