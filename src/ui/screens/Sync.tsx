@@ -33,6 +33,7 @@ import { SaveBar, useDraftState, useSettingsDraft } from '../SaveBar';
 import { CardsQuestion, InviteSheet } from './SyncCodes';
 import { AddPhoneSheet } from './SyncServer';
 import { RecoverySheet, TakeOverSheet, MemberSheet, AwayChoices, NextcloudSheet, WebDavSheet } from './SyncSheets';
+import { looksLikeJoinLink } from '../../lib/connectJoin';
 
 // Settings → Sync server (0.8.0): phones in the same household sync with each other on the same Wi-Fi.
 // No server, no account: one phone shows a QR code, the other scans it.
@@ -332,14 +333,16 @@ async function scanPairingCode(): Promise<string | undefined> {
  * 0.15.0: the first screen's Join your household: either a phone's code (Phone sharing, Add a phone)
  * or a Restock server's Add a phone code. `kind` says which, so the right join follows.
  */
-export async function scanJoinCode(): Promise<{ kind: 'phone' | 'server'; code: string } | undefined> {
+export async function scanJoinCode(): Promise<{ kind: 'phone' | 'server' | 'connect'; code: string } | undefined> {
   const out = await scanBarcode('Scan the code from your household', {
-    accept: (t: string) => serverCode(t) ?? pairingCode(t),
+    // 1.3.0: and Plenty Connect's QR code (from its page or app)
+    accept: (t: string) => (looksLikeJoinLink(t) ? t.trim() : (serverCode(t) ?? pairingCode(t))),
     qr: true,
-    wrong: "That isn't a Restock code. Scan the code on another phone's Add a phone, or on your server's Add a phone page.",
+    wrong: "That isn't a Restock code. Scan Plenty Connect's QR code, another phone's Add a phone code, or your server's Add a phone code.",
     typeHint: 'Or paste the code',
   });
   if (!out.ok) return undefined;
+  if (looksLikeJoinLink(out.code)) return { kind: 'connect', code: out.code };
   return serverCode(out.code) ? { kind: 'server', code: out.code } : { kind: 'phone', code: out.code };
 }
 

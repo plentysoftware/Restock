@@ -199,6 +199,22 @@ interface RestockNativePlugin {
   // ---------- 0.9.4: a v3 server's house (docs/server-v3-design.md) ----------
   /** A scanned Add a phone code, checked, and what this phone is in now (only a health check is sent). */
   syncCheckServer(opts: { code: string }): Promise<ServerCodeCheck>;
+  /**
+   * 1.3.0: Plenty Connect, joined like every Plenty app (lib/connectJoin.ts; ConnectJoin.java). Before joining: the
+   * household's name and who the code is for (no person: someone new, who types their name). `link`: a QR code's
+   * plentyconnect://join link; else `address` (https) and `code` typed in. Rejects with plain words.
+   */
+  connectPreview(opts: { link?: string; address?: string; code?: string }): Promise<{ house: string; person?: string | null; home?: string | null; away?: string | null }>;
+  /**
+   * Joins Plenty Connect as Restock; resolves the Restock inside's Add a phone code, joined next with syncJoinServer3
+   * (connect: true). `pkg` (Android): a joined Plenty app on this phone, asked for a one-time code (no QR code).
+   * Rejects with the server's own words; code "off" when the household has Restock switched off.
+   */
+  connectJoin(opts: { link?: string; address?: string; code?: string; pkg?: string; device?: string; name?: string }): Promise<{ restockCode: string; serverId: string; house?: string | null; person?: string | null; deviceName?: string | null }>;
+  /** Android: another Plenty app on this phone that's joined Plenty Connect ("Use Plenty Connect?"); {} when none. connectApp: the Plenty Connect app is on the phone. */
+  connectFamily(): Promise<{ app?: string; house?: string | null; person?: string | null; device?: string | null; server?: string | null; connectApp?: boolean }>;
+  /** Opens the Plenty Connect app when it's on the phone, else its page (`web`). */
+  openPlentyConnect(opts: { web?: string }): Promise<{ opened: 'app' | 'web' | 'none' }>;
   /** 1.2.0: what the joined server is (asked now), its version and the address that answered; host null when it didn't answer. Never rejects. */
   serverHost(): Promise<{ host: ServerHost | null; version: string | null; reached: string | null }>;
   /**
@@ -209,6 +225,8 @@ interface RestockNativePlugin {
   syncJoinServer3(opts: {
     code: string;
     how: 'join' | 'bring' | 'leave';
+    /** 1.3.0: the Restock inside Plenty Connect (its code came from connectJoin): what it joined as is kept. */
+    connect?: boolean;
   }): Promise<
     SyncInfo & {
       label?: string | null;

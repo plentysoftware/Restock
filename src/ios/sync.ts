@@ -31,6 +31,7 @@ const davLabel = (url: string): string => {
   }
 };
 import { House, HouseProblem, type Http } from './house';
+import { b64u, connectJoin as connectJoinOf, connectPreview as connectPreviewOf, parseJoinLink, typedLink, type JoinLink, type Send } from '../lib/connectJoin';
 import { appleLan, lanHere } from './lan';
 import { WifiHouse, WifiProblem, type Photos } from './wire';
 import { quiet } from '../lib/quietErrors';
@@ -426,6 +427,34 @@ export async function serverPoll(): Promise<{ received: number }> {
     else return { received: 0 };
   }
   return fresh ? { received: (await syncNow()).received } : { received: 0 };
+}
+
+/** 1.3.0: Plenty Connect's join, over this device's own http (connectJoin.ts). */
+const connectSend: Send = async (o) => {
+  const r = await http({ method: o.method, url: o.url, headers: o.headers, ...(o.body ? { body: o.body } : {}) });
+  return { status: r.status, headers: r.headers, bytes: r.bytes };
+};
+const connectLinkOf = (o: { link?: string; address?: string; code?: string }): JoinLink => {
+  if (o.link) {
+    const l = parseJoinLink(o.link);
+    if (!l) throw new Error("That isn't a Plenty Connect code. Scan the QR code on Plenty Connect's page or app.");
+    return l;
+  }
+  return typedLink(o.address ?? '', o.code ?? '');
+};
+export async function connectPreview(o: { link?: string; address?: string; code?: string }) {
+  return connectPreviewOf(connectLinkOf(o), connectSend);
+}
+export async function connectJoin(o: { link?: string; address?: string; code?: string; device?: string; name?: string }) {
+  const { e } = await hub();
+  let install = await e.meta('connect_install');
+  if (!install) {
+    install = b64u(globalThis.crypto.getRandomValues(new Uint8Array(16)));
+    await e.setMeta('connect_install', install);
+  }
+  const device = o.device?.trim() || (await e.meta('name')) || 'iPhone';
+  const j = await connectJoinOf(connectLinkOf(o), { device, name: o.name, install, version: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '' }, connectSend);
+  return { restockCode: j.restockCode, serverId: j.serverId, house: j.house ?? null, person: j.person ?? null, deviceName: j.deviceName ?? null };
 }
 
 /** 1.2.0: RestockNative.serverHost: what the joined server is (Plenty Connect or a Restock server), asked now. */

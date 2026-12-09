@@ -19,6 +19,7 @@ import { checkAll } from '../../lib/permissions';
 import { ensureNotificationPermission } from '../../lib/notify';
 import { DEFAULT_SETTINGS } from '../../types';
 import { isNative } from '../../stores/http';
+import { RestockNative } from '../../lib/sql/native';
 import type { Settings } from '../../types';
 import { PageHero, BETA_NOTE, CUSTOM_BETA_NOTE, Icon, Logo, TopBar, useBackHandler, More, ScreenWaiting } from '../components';
 import { useNav } from '../nav';
@@ -367,7 +368,22 @@ function FlagBackground() {
   );
 }
 
-function Welcome({ onSetUp, onImport, onJoin, onA11y }: { onSetUp: () => void; /** 0.18.3: Import from backup (a file, or another phone's code). */ onImport: () => void; onJoin: () => void; onA11y: () => void }) {
+function Welcome({
+  onSetUp,
+  onImport,
+  onJoin,
+  onA11y,
+  family,
+  onFamily,
+}: {
+  onSetUp: () => void;
+  /** 0.18.3: Import from backup (a file, or another phone's code). */ onImport: () => void;
+  onJoin: () => void;
+  onA11y: () => void;
+  /** 1.3.0 (Android): another Plenty app here is on Plenty Connect: "Welcome back", and join through it. */
+  family?: { person?: string | null; house?: string | null };
+  onFamily?: () => void;
+}) {
   // 0.9.10: navy behind the clock and the gesture bar, with light icons, while the welcome shows.
   useEffect(() => {
     document.documentElement.classList.add('on-welcome');
@@ -398,8 +414,18 @@ function Welcome({ onSetUp, onImport, onJoin, onA11y }: { onSetUp: () => void; /
         <p className="welcome-desc">See if a special is really special, at the shops you use.</p>
         <p className="welcome-free">Free · no ads · no account</p>
         <div className="welcome-actions">
-          <button className="welcome-go" onClick={onSetUp}>
-            Set up
+          {family && onFamily && (
+            <>
+              <p className="welcome-free" style={{ textAlign: 'center' }}>
+                Welcome back{family.person ? `, ${family.person}` : ''}. This phone is on {family.house ? `${family.house}'s ` : ''}Plenty Connect.
+              </p>
+              <button className="welcome-go" onClick={onFamily}>
+                Use Plenty Connect
+              </button>
+            </>
+          )}
+          <button className={family && onFamily ? 'welcome-restore' : 'welcome-go'} onClick={onSetUp}>
+            {family && onFamily ? 'Set up without it' : 'Set up'}
           </button>
           {/* 0.18.3: the three ways in: Set up, Join a home server (its code, or another phone's), and
               Import from backup (a file, or straight from another phone's code: ImportSheet). */}
@@ -918,6 +944,19 @@ export function Onboarding() {
   const [stage, setStage] = useState<'welcome' | 'a11y' | 'name' | 'privacy' | 'notify' | 'restored'>('welcome');
   // 0.8.2: joining a household from the first screen: privacy, then scan the owner phone's code.
   const [joiningHousehold, setJoiningHousehold] = useState(false);
+  // 1.3.0 (Android): "Welcome back": another Plenty app on this phone is on Plenty Connect. `using`: picked.
+  const [family, setFamily] = useState<{ app: string; person?: string | null; house?: string | null }>();
+  const [usingFamily, setUsingFamily] = useState(false);
+  useEffect(() => {
+    if (!isNative() || isIos()) return;
+    let live = true;
+    void RestockNative.connectFamily()
+      .then((f) => live && f.app && setFamily({ app: f.app, person: f.person, house: f.house }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
   const [joinCode, setJoinCode] = useState<string>();
   const [joinedMsg, setJoinedMsg] = useState<string>();
   const [reading, setReading] = useState<'privacy' | 'disclaimer'>();
@@ -984,6 +1023,12 @@ export function Onboarding() {
     const got = await scanJoinCode();
     if (!got) return;
     if (got.kind === 'phone') return setJoinCode(got.code);
+    // 1.3.0: Plenty Connect's QR code: setup finishes, then Plenty Connect's page joins with it
+    if (got.kind === 'connect') {
+      await firstFinish();
+      nav.push({ name: 'restockServer', want: 'connect', connectLink: got.code, fromSetup: true });
+      return;
+    }
     // 0.18.3: setup finishes first, then the server's screen opens with the code. The other way round,
     // the screen opened in setup, joined, and opened again once setup finished, where it tried the code
     // a second time (used by then), so joining a server from the first screen didn't seem to work.
@@ -1039,7 +1084,14 @@ export function Onboarding() {
     return (
       <>
         <Welcome
+          family={family}
+          onFamily={() => {
+            setUsingFamily(true);
+            setJoiningHousehold(false);
+            setStage('name');
+          }}
           onSetUp={() => {
+            setUsingFamily(false);
             // 0.12.0: straight to the short agreement; accessibility is the button at the top.
             setJoiningHousehold(false);
             // 0.16.0: "What should we call you?" first.
@@ -1047,6 +1099,7 @@ export function Onboarding() {
           }}
           onImport={() => setImporting(true)}
           onJoin={() => {
+            setUsingFamily(false);
             setJoiningHousehold(true);
             setStage('name');
           }}
@@ -1124,6 +1177,12 @@ export function Onboarding() {
             className="btn primary block agree-go"
             onClick={async () => {
               await updateSettings({ privacyAccepted: legal.updated });
+              // 1.3.0: Use Plenty Connect: setup finishes, then Plenty Connect's page joins through the other app
+              if (usingFamily && family) {
+                await firstFinish();
+                nav.push({ name: 'restockServer', want: 'connect', family: family.app, fromSetup: true });
+                return;
+              }
               if (!joiningHousehold) return setStage('notify');
               await joinHousehold();
             }}

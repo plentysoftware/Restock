@@ -7,6 +7,7 @@ import { syncInfo } from '../lib/sync';
 import { isNative } from '../stores/http';
 import { LoadingBar, usePullToRefresh } from './components';
 import { useNav } from './nav';
+import { syncNowMessage } from '../lib/sync';
 
 // Check now on Home does a full update (0.8.2): sync with the household, check prices, then sync
 // again so the other phones get the new prices. Pulling down on Home, Pantry, Keg, Pharmacy or
@@ -138,7 +139,9 @@ export function useFullRefresh(onChecked?: (res: CheckResult) => void) {
       }
       const tried = res.checked > 0 || Object.keys(res.errors).length > 0;
       const bits = [
-        sync?.paired
+        // 1.3.0: on a server (Plenty Connect or a Restock server) the phones are the server's business: never
+        // "Couldn't find the household's other phones" (it looked for them the Wi-Fi way)
+        sync?.paired && !sync.server
           ? synced
             ? `Synced with ${synced === 1 ? 'your household' : `${synced} phones`}`
             : "Couldn't find the household's other phones"
@@ -162,7 +165,9 @@ export function useFullRefresh(onChecked?: (res: CheckResult) => void) {
       if (!isNative()) return;
       setStage('sync');
       const r = await RestockNative.syncNow().catch(() => undefined);
-      nav.toast(r?.reached ? `Synced with ${r.reached === 1 ? 'your household' : `${r.reached} phones`}` : "Couldn't find the household's other phones");
+      // 1.3.0: on a server, what the server sync came to (syncNowMessage), not the Wi-Fi way's words
+      if (r?.server) nav.toast(syncNowMessage(r));
+      else nav.toast(r?.reached ? `Synced with ${r.reached === 1 ? 'your household' : `${r.reached} phones`}` : "Couldn't find the household's other phones");
     })().finally(() => {
       running = undefined;
       setStage(undefined);

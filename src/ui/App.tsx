@@ -657,7 +657,7 @@ function RestockApp() {
                 ) : (
                   <SyncScreen invite={(stack[stack.length - 1] as { invite?: boolean }).invite} />
                 ))}
-              {stack[stack.length - 1].name === 'restockServer' && <RestockServerScreen code={(stack[stack.length - 1] as { code?: string }).code} fromSetup={(stack[stack.length - 1] as { fromSetup?: boolean }).fromSetup} want={(stack[stack.length - 1] as { want?: 'connect' | 'restock' }).want} />}
+              {stack[stack.length - 1].name === 'restockServer' && <RestockServerScreen code={(stack[stack.length - 1] as { code?: string }).code} fromSetup={(stack[stack.length - 1] as { fromSetup?: boolean }).fromSetup} want={(stack[stack.length - 1] as { want?: 'connect' | 'restock' }).want} connectLink={(stack[stack.length - 1] as { connectLink?: string }).connectLink} family={(stack[stack.length - 1] as { family?: string }).family} />}
               {stack[stack.length - 1].name === 'serverAdmin' && <ServerAdminScreen page={(stack[stack.length - 1] as { page?: 'phones' | 'passphrase' | 'settings' | 'backups' }).page} />}
               {stack[stack.length - 1].name === 'homeAssistant' && <HomeAssistantScreen />}
               {stack[stack.length - 1].name === 'household' && <HouseholdScreen />}
@@ -747,7 +747,7 @@ function RestockApp() {
             <WifiSyncScreen apple={top.apple} />
           </Suspense>
         )}
-        {top.name === 'restockServer' && <RestockServerScreen code={top.code} fromSetup={top.fromSetup} want={top.want} />}
+        {top.name === 'restockServer' && <RestockServerScreen code={top.code} fromSetup={top.fromSetup} want={top.want} connectLink={top.connectLink} family={top.family} />}
         {top.name === 'serverAdmin' && <ServerAdminScreen page={top.page} />}
         {top.name === 'homeAssistant' && <HomeAssistantScreen />}
         {top.name === 'household' && <HouseholdScreen />}

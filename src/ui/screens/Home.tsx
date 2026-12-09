@@ -19,7 +19,8 @@ import { type Recommendation } from '../../lib/verdict';
 import { isNative } from '../../stores/http';
 import { chainName, type ListEntry, type Settings } from '../../types';
 import { ChainDot, Icon, LoadingBar, ScreenWaiting } from '../components';
-import { activeSections, searchChainsIn, type StoreChain } from '../../shops';
+import { activeSections, searchChainsIn, websiteOf, type StoreChain } from '../../shops';
+import { hiddenSpecialShops, hiddenWords } from '../../lib/staleSpecials';
 import { failingStores, getHealth, getHiddenWarnings, isBlockedError, isHidden, offerUnblock } from '../../lib/health';
 import { HideForADay, TryAgain, TurnOffShop, UnblockButton } from '../Unblock';
 import { exportBackup, needsBackupNudge, putOffBackup } from '../../lib/backup';
@@ -296,6 +297,20 @@ export function HomeScreen() {
             </div>
           ),
         )}
+
+      {/* 1.3.0: last week's specials at a shop Restock couldn't check this week are hidden (staleSpecials.ts) */}
+      {!refresh.busy &&
+        hiddenSpecialShops(allRecs).map((chain) => (
+          <div key={`hidden-${chain}`} className="banner amber hidden-specials" role="status">
+            <span style={{ fontSize: 13 }}>{hiddenWords(chainName(chain))}</span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <TryAgain chain={chain as StoreChain} onWorked={runCheck} />
+              <a className="btn small" href={websiteOf(chain as StoreChain)} target="_blank" rel="noreferrer">
+                View
+              </a>
+            </div>
+          </div>
+        ))}
 
       {!allRecs.length && <FirstHome tourSeen={settings.tour.seen} />}
 

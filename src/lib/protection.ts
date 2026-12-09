@@ -1,3 +1,5 @@
+import { lastHost } from './serverHost';
+
 /**
  * 0.9.3: is this phone's data kept somewhere else? Any of three counts, and any mix is fine:
  *
@@ -40,7 +42,8 @@ export function protection(autoBackupOn: boolean, sync?: { paired?: boolean; ser
 /** Why a local backup is worth it as well, in words for what this phone uses. */
 export function suggestLocalText(p: Protection): string {
   if (p.server)
-    return "Your Restock server keeps a copy, but if it's down or out of reach you can't get to it. Keep a backup on this phone too: even weekly backups kept for 4 weeks cover that.";
+    // 1.3.0: named for the server this phone really uses
+    return `${lastHost()?.host === 'connect' ? 'Your Plenty Connect server' : 'Your Restock server'} keeps a copy, but if it's down or out of reach you can't get to it. Keep a backup on this phone too: even weekly backups kept for 4 weeks cover that.`;
   return 'Phone-to-phone sync works offline with no server, but a mistake on one phone goes to every phone. Keep a backup on this phone too: even weekly backups kept for 4 weeks let you go back.';
 }
 

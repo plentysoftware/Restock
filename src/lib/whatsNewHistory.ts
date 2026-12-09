@@ -6,6 +6,23 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.2.0',
+    about: 'Sync server: Plenty Connect or a Restock server, with admin controls one tap away. Settings in the Plenty apps’ order.',
+    changes: [
+      'Settings → Sync server is at the top: pick Plenty Connect (recommended: one server for Restock and every Plenty app) or a Restock server, which keeps working as it always has. Phone sharing, a folder and Home Assistant are under Other ways to sync.',
+      'On an admin phone, the admin controls are right there on Sync server, named for the server they look after. A Restock server’s are all of them; Plenty Connect has its own app, so Restock only looks after its phones there.',
+      'Settings is in the same order as the Plenty apps: Sync server, Your data (export, import, your cards) and Backups as pages of their own, Restock’s own pages, Notifications with Permissions under it, then the look, privacy, Advanced and help.',
+      'Every Settings page has its own search bar.',
+      'Send feedback emails Plenty Software from your own email app, or opens GitHub. Ticking the box adds Restock’s version and your device, and shows exactly what it adds.',
+      'About: tap the version to copy it. Every ⓘ is bigger to tap.',
+    ],
+    inStores: [
+      'Settings → Sync server: Plenty Connect or a Restock server, with the admin controls one tap away.',
+      'Settings in the same order as the Plenty apps, with a search bar on every page.',
+      'Send feedback emails Plenty Software, or opens GitHub.',
+    ],
+  },
+  {
     version: '1.1.0',
     about: 'Settings regrouped: Your data holds Household sync and Backups, and Shop data is what Restock learned from the shops.',
     changes: [

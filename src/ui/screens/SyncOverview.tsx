@@ -75,7 +75,8 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
           </span>
         </div>
       )}
-      {info && p.covered && (
+      {/* 1.3.0: on a server, the sync strip (Sync now, Resync) is on that server's own page */}
+      {info && p.covered && !house && (
         <div className={`sync-strip${status.ok ? ' ok' : ' warn'}`} role="status">
           <div className="sync-strip-head">
             <Icon name={status.ok ? 'check' : 'alert'} size={20} stroke={status.ok ? 3 : 2} />
@@ -211,6 +212,8 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
         </>
       ) : (
         <>
+          {/* 1.3.0: the household card is for phones sharing without a server; on a server, its page has it all */}
+          {!house && (
           <div className="card" style={{ gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="sync-house-ic">
@@ -248,6 +251,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
               )}
             </div>
           </div>
+          )}
 
           {/* 1.2.0: the servers and their admin controls (SyncServers.tsx), then the other ways to sync */}
           <h3 className="group-head">Sync server</h3>
@@ -283,7 +287,7 @@ export function SyncOverview({ settings, info, onInfo, haSummary }: { settings: 
                   : 'Off',
               () => nav.push({ name: 'sync' }),
             )}
-            {haSummary !== undefined && way(!!haSummary && !haSummary.startsWith('Your shopping list'), 'Home Assistant', haSummary, () => nav.push({ name: 'homeAssistant' }))}
+            {haSummary !== undefined && way(!!haSummary && !haSummary.startsWith('Your shopping list') && !haSummary.startsWith('Set it up'), 'Home Assistant', haSummary, () => nav.push({ name: 'homeAssistant' }))}
           </div>
         </>
       )}

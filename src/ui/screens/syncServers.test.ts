@@ -30,7 +30,7 @@ describe('which server', () => {
 
 describe('the rows', () => {
   it('not joined: both off, each saying what it is', () => {
-    expect(serverRowText('connect', { server: false } as SyncInfo, null)).toBe('Off · one server for Restock and every Plenty app');
+    expect(serverRowText('connect', { server: false } as SyncInfo, null)).toBe('Join Plenty Connect · one server for Restock and every Plenty app');
     expect(serverRowText('restock', { server: false } as SyncInfo, null)).toBe('Off · a server for Restock only');
   });
   it('joined to Plenty Connect: it is on, and the Restock server row says so', () => {

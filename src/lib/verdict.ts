@@ -10,6 +10,7 @@ import {
   type Product,
 } from '../types';
 import { nameHasSize } from './naming';
+import { withoutStaleSpecials } from './staleSpecials';
 import { formatUnitPrice, inSheets, money, packCountIn, unitPrice } from './units';
 import { compareStyleOfProducts, priceLine, sizingOf, withSizes } from './unitPrice';
 import type { CompareStyle } from './units';
@@ -335,6 +336,16 @@ export function judge(stats: PriceStats, hasCard = true, allowMulti = true): Ver
   if (locked) {
     return { kind: 'normal', headline: 'Member price only', detail: 'Add your loyalty card to count this sale.', basis };
   }
+  // 1.3.0: last week's special at a shop Restock couldn't check this week: its full price counts.
+  if (cur.hidSpecial) {
+    return {
+      kind: 'normal',
+      headline: 'Full price',
+      detail: `Its special from ${shortDate(cur.date)} was last week's, so its full price of ${money(p)} counts until Restock can check this week's price.`,
+      basis,
+      stale: 'ended',
+    };
+  }
   const seen = Date.parse(cur.date);
   // 0.9.0: last week's special (or multi-buy) may be over by now, so it isn't "on sale now".
   if (isSpecial && stats.asOf !== undefined && seen < specialsWeekStart(stats.asOf)) {
@@ -440,6 +451,8 @@ export interface Option {
   normalUnitPrice?: number; // typical, per base unit
   /** 0.20.0: this price is the shop's online-only special (lib/onlineOnly.ts: its switch is on). Always shown marked. */
   onlineOnly?: boolean;
+  /** 1.3.0: its special was from an earlier sale week, so this is the shop's full price (staleSpecials.ts). */
+  hidSpecial?: boolean;
 }
 
 /**
@@ -539,7 +552,17 @@ export function recommend(
   const present = [...new Set(ids.map(([id]) => id))]
     .map((id) => products.get(id))
     .filter((p): p is Product => !!p && !(shopsOn && p.chain !== 'other' && !shopsOn.has(p.chain)));
-  const latest = (id: string) => readingsByProduct.get(id)?.at(-1)?.price;
+  // 1.3.0: a special from an earlier sale week counts at the shop's full price (staleSpecials.ts).
+  const fresh = new Map<string, PriceReading[]>();
+  const readingsOf = (id: string): PriceReading[] | undefined => {
+    if (fresh.has(id)) return fresh.get(id);
+    const list = readingsByProduct.get(id);
+    const p = products.get(id);
+    const out = list && p ? withoutStaleSpecials(list, p.chain, now) : list;
+    fresh.set(id, out ?? []);
+    return out;
+  };
+  const latest = (id: string) => readingsOf(id)?.at(-1)?.price;
   const sized = new Map(withSizes(present, latest, catalogue).map((p) => [p.id, p]));
 
   const options: Option[] = [];
@@ -549,7 +572,7 @@ export function recommend(
     if (!product || seen.has(id)) continue;
     seen.add(id);
     const hasCard = cards.has(product.chain);
-    const stats = withMarket(computeStats(readingsByProduct.get(id) ?? [], now, hasCard), product.market);
+    const stats = withMarket(computeStats(readingsOf(id) ?? [], now, hasCard), product.market);
     const allowMulti = group.allowMulti !== false;
     const verdict = judge(stats, hasCard, allowMulti);
     const { qty, unit } = productQty(product);
@@ -576,7 +599,8 @@ export function recommend(
       locked,
       unitPrice: price !== undefined ? unitPrice(price, qty, unit) : undefined,
       normalUnitPrice: stats.typical !== undefined ? unitPrice(stats.typical, qty, unit) : undefined,
-      ...(readingsByProduct.get(id)?.at(-1)?.onlineOnly ? { onlineOnly: true } : {}),
+      ...(readingsOf(id)?.at(-1)?.onlineOnly ? { onlineOnly: true } : {}),
+      ...(readingsOf(id)?.at(-1)?.hidSpecial ? { hidSpecial: true } : {}),
     });
   }
 

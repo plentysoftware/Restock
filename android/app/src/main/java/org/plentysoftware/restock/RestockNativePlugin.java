@@ -1794,9 +1794,12 @@ public class RestockNativePlugin extends Plugin {
     public void syncJoinServer3(PluginCall call) {
         final String code = call.getString("code", "");
         final String how = call.getString("how", "join");
+        // 1.3.0: joining the Restock inside Plenty Connect (connectJoin first): what it joined as is kept
+        final boolean connect = Boolean.TRUE.equals(call.getBoolean("connect", false));
         new Thread(() -> {
             try {
                 SyncHub hub = SyncHub.get(getContext());
+                if (!connect) PlentyFamily.forget(hub);
                 JSONObject gift = hub.joinServer3(code, how);
                 hub.schedule();
                 JSObject r = syncInfoObject(hub);
@@ -1816,6 +1819,120 @@ public class RestockNativePlugin extends Plugin {
                 call.reject(e.getMessage() == null ? "Couldn't join the Restock server." : e.getMessage(), e);
             }
         }, "restock-server-join3").start();
+    }
+
+    // ---------- 1.3.0: Plenty Connect, joined like every Plenty app (ConnectJoin, PlentyFamily) ----------
+
+    /** A link scanned or pasted, or an address and a code typed. Rejects with plain words. */
+    private static ConnectJoin.Link connectLink(PluginCall call) throws java.io.IOException {
+        String link = call.getString("link");
+        if (link != null && !link.isEmpty()) {
+            ConnectJoin.Link l = ConnectJoin.parse(link);
+            if (l == null) throw new SyncDav.Problem("That isn't a Plenty Connect code. Scan the QR code on Plenty Connect's page or app.");
+            return l;
+        }
+        return ConnectJoin.typed(call.getString("address", ""), call.getString("code", ""));
+    }
+
+    /** Before joining: { house, person (null: a code for someone new), home, away }. */
+    @PluginMethod
+    public void connectPreview(PluginCall call) {
+        new Thread(() -> {
+            try {
+                ConnectJoin.Preview p = ConnectJoin.preview(connectLink(call));
+                JSObject r = new JSObject();
+                r.put("house", p.house);
+                r.put("person", p.person);
+                r.put("home", p.home);
+                r.put("away", p.away);
+                call.resolve(r);
+            } catch (ConnectJoin.Refused e) {
+                call.reject(e.getMessage(), e.code);
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? "Couldn't reach Plenty Connect." : e.getMessage());
+            }
+        }, "restock-connect-preview").start();
+    }
+
+    /**
+     * Joins Plenty Connect (`link`, or `address` and `code`; `pkg`: a Plenty app on this phone that's joined, asked for
+     * a one-time code). Resolves { restockCode, serverId, house, person, deviceName }: the screen then joins the
+     * Restock inside with restockCode, as it does a Restock server's code (syncJoinServer3 with connect: true).
+     */
+    @PluginMethod
+    public void connectJoin(PluginCall call) {
+        new Thread(() -> {
+            try {
+                SyncHub hub = SyncHub.get(getContext());
+                String pkg = call.getString("pkg");
+                ConnectJoin.Link l = pkg != null && !pkg.isEmpty() ? ConnectJoin.parse(PlentyFamily.codeFrom(getContext(), pkg)) : connectLink(call);
+                if (l == null) throw new SyncDav.Problem("That code didn't work. Scan the QR code instead.");
+                String device = call.getString("device");
+                if (device == null || device.trim().isEmpty()) device = hub.engine.meta("name");
+                if (device == null || device.trim().isEmpty()) device = SyncHub.defaultName();
+                ConnectJoin.Joined j = ConnectJoin.join(l, device, call.getString("name"), PlentyFamily.install(hub), BuildConfig.VERSION_NAME);
+                PlentyFamily.remember(hub, j);
+                JSObject r = new JSObject();
+                r.put("restockCode", j.restockCode);
+                r.put("serverId", j.serverId);
+                r.put("house", j.house);
+                r.put("person", j.person);
+                r.put("deviceName", j.deviceName);
+                call.resolve(r);
+            } catch (ConnectJoin.Refused e) {
+                call.reject(e.getMessage(), e.code);
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? "Couldn't join Plenty Connect." : e.getMessage());
+            }
+        }, "restock-connect-join").start();
+    }
+
+    /** "Use Plenty Connect?": another Plenty app on this phone that's joined, { app, house, person, device }, or {}. */
+    @PluginMethod
+    public void connectFamily(PluginCall call) {
+        new Thread(() -> {
+            try {
+                JSONObject o = PlentyFamily.joinedHere(getContext());
+                JSObject r = o == null ? new JSObject() : new JSObject(o.toString());
+                r.put("connectApp", PlentyFamily.others(getContext()).contains(PlentyFamily.CONNECT_APP + (getContext().getPackageName().endsWith(".debug") ? ".debug" : "")));
+                call.resolve(r);
+            } catch (Exception e) {
+                call.resolve(new JSObject());
+            }
+        }, "restock-connect-family").start();
+    }
+
+    /** Opens the Plenty Connect app when it's on the phone, else the server's page (`web`, http or https). */
+    @PluginMethod
+    public void openPlentyConnect(PluginCall call) {
+        String web = call.getString("web", "");
+        JSObject r = new JSObject();
+        try {
+            Intent app = getContext().getPackageManager().getLaunchIntentForPackage(PlentyFamily.CONNECT_APP + (getContext().getPackageName().endsWith(".debug") ? ".debug" : ""));
+            if (app != null) {
+                app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(app);
+                r.put("opened", "app");
+                call.resolve(r);
+                return;
+            }
+        } catch (Exception ignored) {
+            // not there: the page instead
+        }
+        if (web.startsWith("https://") || web.startsWith("http://")) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(web));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                r.put("opened", "web");
+                call.resolve(r);
+                return;
+            } catch (Exception ignored) {
+                // no browser
+            }
+        }
+        r.put("opened", "none");
+        call.resolve(r);
     }
 
     /** Joins the server that's now the household's owner, without a code, then syncs. */
@@ -1885,6 +2002,7 @@ public class RestockNativePlugin extends Plugin {
                 // there, unless this phone takes back what it shared).
                 if ("3".equals(hub.engine.meta("server_api")) || (hub.paired() && hub.household.isHouse())) hub.leaveHouse(bringBack, takeBack);
                 else hub.stopServer(bringBack);
+                PlentyFamily.forget(hub); // 1.3.0: left Plenty Connect too, if it was
                 call.resolve(syncInfoObject(hub));
             } catch (Exception e) {
                 call.reject(e.getMessage(), e);

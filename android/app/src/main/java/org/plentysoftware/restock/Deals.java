@@ -492,6 +492,90 @@ public final class Deals {
         return day.minusDays(back).atStartOfDay(zone).toInstant().toEpochMilli();
     }
 
+    // ---------- 1.3.0: last week's specials (staleSpecials.ts) ----------
+
+    static final long HOUR_MS = 3_600_000L;
+    /** Coles and Woolworths: the 4 am check on Wednesday is the first to see the new week's specials. */
+    static final long CHANGEOVER_MS = 4 * HOUR_MS;
+    /** Aldi: a special counts for 7 days from when it was found. */
+    static final long ALDI_MS = 7 * 24 * HOUR_MS;
+
+    /** "Southport QLD 4215" → Australia/Brisbane; the phone's own zone when no state is in it. Same as zoneOfArea. */
+    static java.time.ZoneId zoneOfArea(String label) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\b(QLD|NSW|ACT|VIC|TAS|SA|NT|WA)\\b").matcher(label == null ? "" : label.toUpperCase(java.util.Locale.ROOT));
+        if (!m.find()) return java.time.ZoneId.systemDefault();
+        switch (m.group(1)) {
+            case "QLD": return java.time.ZoneId.of("Australia/Brisbane");
+            case "NSW": case "ACT": return java.time.ZoneId.of("Australia/Sydney");
+            case "VIC": return java.time.ZoneId.of("Australia/Melbourne");
+            case "TAS": return java.time.ZoneId.of("Australia/Hobart");
+            case "SA": return java.time.ZoneId.of("Australia/Adelaide");
+            case "NT": return java.time.ZoneId.of("Australia/Darwin");
+            default: return java.time.ZoneId.of("Australia/Perth");
+        }
+    }
+
+    /** Midnight starting the Wednesday-to-Tuesday week `now` is in, as the clocks read in `zone`. */
+    static long weekStart(long now, java.time.ZoneId zone) {
+        java.time.LocalDate day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        int back = (day.getDayOfWeek().getValue() % 7 + 7 - 3) % 7;
+        return day.minusDays(back).atStartOfDay(zone).toInstant().toEpochMilli();
+    }
+
+    /** The earliest a special at `chain` can have been found and still count at `now`; null: no rule (specialsCountFrom). */
+    static Long specialsCountFrom(String chain, long now, java.time.ZoneId zone) {
+        if ("aldi".equals(chain)) return now - ALDI_MS;
+        if (!"coles".equals(chain) && !"woolworths".equals(chain)) return null;
+        long week = weekStart(now, zone);
+        return now < week + CHANGEOVER_MS ? weekStart(week - HOUR_MS, zone) : week;
+    }
+
+    static boolean specialStillGood(String chain, long foundAt, long now, java.time.ZoneId zone) {
+        Long from = specialsCountFrom(chain, now, zone);
+        return from == null || foundAt >= from;
+    }
+
+    static boolean anySpecial(Reading r) {
+        return r.special || r.member || (r.promo != null && !r.promo.trim().isEmpty()) || (r.was != null && r.was > r.price + 0.004);
+    }
+
+    /**
+     * Mirrors withoutStaleSpecials: the newest reading, when it's a special that doesn't count any more, becomes
+     * the full price (its "was" price, or the newest full price before it); with none known it's left out and the
+     * one before it is looked at. History stays. The list given isn't changed.
+     */
+    static List<Reading> withoutStaleSpecials(List<Reading> rs, String chain, long now, java.time.ZoneId zone) {
+        if (rs == null || rs.isEmpty() || specialsCountFrom(chain, now, zone) == null) return rs;
+        List<Reading> out = new ArrayList<>(rs);
+        out.sort((a, b) -> a.date.compareTo(b.date));
+        while (!out.isEmpty()) {
+            Reading last = out.get(out.size() - 1);
+            long at;
+            try {
+                at = last.time();
+            } catch (Exception e) {
+                at = Long.MIN_VALUE;
+            }
+            if (!anySpecial(last) || specialStillGood(chain, at, now, zone)) return out;
+            Double full = last.was != null && last.was > last.price + 0.004 ? last.was : null;
+            if (full == null) {
+                for (int i = out.size() - 2; i >= 0; i--) {
+                    if (!anySpecial(out.get(i))) {
+                        full = out.get(i).price;
+                        break;
+                    }
+                }
+            }
+            if (full == null) {
+                out.remove(out.size() - 1);
+                continue;
+            }
+            out.set(out.size() - 1, new Reading(last.date, full, null, false, false, null, last.manual));
+            return out;
+        }
+        return out;
+    }
+
     /** Scale shared history to local prices. Mirrors marketScale in verdict.ts. */
     static double marketScale(Reading cur, Market m) {
         Double ratio = null;
@@ -730,6 +814,12 @@ public final class Deals {
      */
     public static Recommendation recommend(Item item, Map<String, Product> products, Map<String, List<Reading>> readings,
                                            Set<String> cardChains, long now, Set<String> shopsOn) {
+        return recommend(item, products, readings, cardChains, now, shopsOn, java.time.ZoneId.systemDefault());
+    }
+
+    /** `zone` (1.3.0): your shops' state's, for the sale week (zoneOfArea). */
+    public static Recommendation recommend(Item item, Map<String, Product> products, Map<String, List<Reading>> readings,
+                                           Set<String> cardChains, long now, Set<String> shopsOn, java.time.ZoneId zone) {
         List<String[]> ids = new ArrayList<>();
         if (item.usual != null) ids.add(new String[] {item.usual, "main"});
         for (String id : item.same) ids.add(new String[] {id, "main"});
@@ -745,7 +835,8 @@ public final class Deals {
             Option o = new Option();
             o.product = product;
             o.role = pair[1];
-            List<Reading> rs = readings.get(product.id);
+            // 1.3.0: a special from an earlier sale week counts at the shop's full price
+            List<Reading> rs = withoutStaleSpecials(readings.get(product.id), product.chain, now, zone);
             boolean hasCard = cardChains.contains(product.chain);
             o.stats = withMarket(computeStats(rs != null ? rs : Collections.<Reading>emptyList(), now, hasCard), product.market);
             o.kind = judge(o.stats, hasCard, o, item.allowMulti);
