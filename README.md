@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-ffcd00">
+  <img alt="Version 1.3.1" src="https://img.shields.io/badge/version-1.3.1-ffcd00">
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-00843d">
   <img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-012169">
   <img alt="No account, no ads, no tracking" src="https://img.shields.io/badge/no%20account%20·%20no%20ads%20·%20no%20tracking-grey">
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="#get-it">Get it</a> ·
-  <a href="#new-in-130">New in 1.3.0</a> ·
+  <a href="#new-in-131">New in 1.3.1</a> ·
   <a href="#accessibility">Accessibility</a> ·
   <a href="#your-own-restock-server">Restock server</a> ·
   <a href="#iphone-and-ipad">On iPhone</a> ·
@@ -128,7 +128,7 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 - **App icon shortcuts** (Scan, List, Receipt) and **Share to Restock** from any app.
 - **Local sync**: up to 6 phones in a household pair by scanning a one-time QR code from the owner phone (it works once, for 10 minutes, and never contains the household's key), then sync straight to each other on the same Wi-Fi: when you open Restock, shortly after a change, and every 15 minutes or so in the background. Pantry, lists (ticks too), prices, categories and alerts, plus loyalty cards if you choose. The owner picks what the household shares (groceries and each extra tab) and each phone picks what it takes. Encrypted with a key only your phones have; no server and no account needed. If two phones change the same thing, the later change wins, except that a tick and a new amount on the same line both survive, and deleting something beats an edit made without knowing about it. **Sync away from home** (optional): Nextcloud, another WebDAV server, or the same folder on each phone (one Syncthing keeps in sync), sealed with the household's key, prices and photos aside. **Recovery key**: if the owner phone is ever lost, another phone takes over as owner with it.
 - **Start fresh, restore, or join your household** on the first screen; **Erase everything and start fresh** at the bottom of Settings (it asks twice).
-- **Sync server** (Settings → Sync server, 1.2.0): [Plenty Connect](https://github.com/plentysoftware/plenty-connect) (recommended) or a Restock server. Join Plenty Connect with its QR code or a typed code, or on Android through another Plenty app that's already joined (1.3.0). Each server's own page has Sync now, Resync, its addresses and what this phone shares; on an admin phone a Restock server's admin controls are one tap away (Plenty Connect's are in its own app and page). Phone sharing, a folder and Home Assistant are under **Other ways to sync**.
+- **Sync server** (Settings → Sync server, 1.2.0): [Plenty Connect](https://github.com/plentysoftware/plenty-connect) (recommended) or a Restock server. Join Plenty Connect with its QR code or a typed code (1.3.0). Each server's own page has Sync now, Resync, its addresses and what this phone shares; on an admin phone a Restock server's admin controls are one tap away (Plenty Connect's are in its own app and page). Phone sharing, a folder and Home Assistant are under **Other ways to sync**.
 - **Your data** and **Backups** (1.2.0, as in the Plenty apps): Your data has export, import, Move your cards and spreadsheets; Backups has the automatic backups.
 - **Backups**: export and restore exactly the parts you pick, plus optional automatic backups into a folder you choose. Lock any backup with a password (encrypted on the phone). Restock also keeps a copy from just before each update, so an update can be undone.
 - **Spreadsheets**: export your pantry, shopping list and price history as CSV files for Excel, Google Sheets, LibreOffice or Numbers.
@@ -145,10 +145,13 @@ The **usual price** is the middle of the prices when it wasn't on special, over 
 
 Restock runs on iPhone and iPad (one app for both), with the same screens as Android. It is not on the App Store or TestFlight yet, so for now it's installed from a computer, and with a free Apple Account it has to be installed again every 7 days (your data stays). It syncs with a Restock server, with an Android phone over your Wi-Fi, and with other iPhones and iPads through a shared iCloud Drive folder or a Nextcloud or WebDAV folder. Prices are checked in the background too: a little at a time, and a longer check from your set time while the iPhone is charging and on Wi-Fi (iOS picks the exact moment). One thing isn't possible because of Apple's restrictions: the app updating itself. Still to come there: the App Store, and home screen widgets. **[How to install it, the warnings, and what's different](docs/IPHONE.md).** The file is `restock-<version>-unsigned.ipa` on the [releases page](https://github.com/plentysoftware/Restock/releases).
 
+## New in 1.3.1
+
+- **Installs next to the Plenty apps.** 1.3.0 wouldn't install on a phone with one of the Plenty apps ("duplicate permission"). Restock and the Plenty apps aren't signed with the same key, so Restock joins Plenty Connect with its QR code or a typed code, not through the other Plenty apps.
+
 ## New in 1.3.0
 
 - **Join Plenty Connect like every Plenty app.** Scan its QR code, or type its address and code. Everything between your phone and Plenty Connect is encrypted, even over plain http at home, and Restock checks the server's key against the QR code before it sends anything. With Restock switched off on the server, it says so and nothing is joined. Needs the Plenty Connect released alongside this version.
-- **No QR code at all on Android** when another Plenty app on the phone is already on Plenty Connect: Restock offers to use it ("Welcome back"). The Plenty Connect app can add Restock from its list too, and leaving Plenty Connect from any Plenty app leaves Restock as well. Leaving from inside Restock leaves only Restock.
 - **A tidier Sync server page.** Sync now, Resync, the addresses and what this phone shares are on the server's own page. On Plenty Connect, phones and admin are in the Plenty Connect app and on its web page; Home Assistant shows **Linked through Plenty Connect** when it looks after it.
 - **Last week's specials don't count.** Coles' and Woolworths' sale week changes on Wednesday (in your shops' state). When Restock can't check a shop after that (Woolworths was down for days), its old specials are hidden and its full price is used everywhere: comparisons, On special, cheapest at, list totals and alerts, specials from your other phones included. Aldi's count for 7 days. Full prices are never dropped. A small notice on Home says so, with **Try again** and **View**.
 
@@ -245,7 +248,7 @@ Android 8.0 or newer, including de-Googled phones. Pick one:
 
 All three Android ways are the same APK, signed with the same key, so you can switch between them and updates install over the top. Nothing is lost.
 
-**Check your download (optional):** each release lists the APK's SHA-256 checksum. On Linux, `sha256sum restock-1.3.0.apk` (on macOS, `shasum -a 256 restock-1.3.0.apk`) should print the same.
+**Check your download (optional):** each release lists the APK's SHA-256 checksum. On Linux, `sha256sum restock-1.3.1.apk` (on macOS, `shasum -a 256 restock-1.3.1.apk`) should print the same.
 
 **Moving to a new phone?** On the old phone, Settings → Your data → **Export data**, then **Import from backup** on the new phone's first screen. If your household syncs, the new phone can simply **Join your household** (or **Join your server**) instead.
 
@@ -259,7 +262,7 @@ All three Android ways are the same APK, signed with the same key, so you can sw
 
 ## Your own Restock server
 
-**Plenty Connect (recommended):** [Plenty Connect](https://github.com/plentysoftware/plenty-connect), the household server for every Plenty app, runs Restock's own server inside it. Turn on Restock on its page, then in Restock: Settings → Sync server → Plenty Connect, and scan Plenty Connect's QR code (Add a phone, on its page or app) or type its address and code (1.3.0). On Android, with another Plenty app already joined, Restock joins through it with no code. Everything below works the same there; Plenty Connect's own page and app look after the phones, admin and Home Assistant.
+**Plenty Connect (recommended):** [Plenty Connect](https://github.com/plentysoftware/plenty-connect), the household server for every Plenty app, runs Restock's own server inside it. Turn on Restock on its page, then in Restock: Settings → Sync server → Plenty Connect, and scan Plenty Connect's QR code (Add a phone, on its page or app) or type its address and code (1.3.0). Everything below works the same there; Plenty Connect's own page and app look after the phones, admin and Home Assistant.
 
 [Restock server](https://github.com/plentysoftware/restock-server) is optional, and keeps working for households that only want Restock. It's a small server you run at home: on a NAS (TrueNAS, Synology, QNAP, Unraid), a Raspberry Pi 4 or 5, a mini PC, or as an app in Home Assistant. One `docker run` command, or a Compose file for Dockge, Portainer and TrueNAS. Then:
 
@@ -456,7 +459,7 @@ Please don't post anything private (card numbers, PINs, backup files, export fil
 
 ## Roadmap
 
-**Restock 1.0 is out** (1.3.0 now). Versions 0.20.0 to 0.21.1 were release candidates, and every version before 0.20.0 a beta, as the Releases page labels them. From here there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
+**Restock 1.0 is out** (1.3.1 now). Versions 0.20.0 to 0.21.1 were release candidates, and every version before 0.20.0 a beta, as the Releases page labels them. From here there are no dates and no version numbers for what's next: each feature comes out when it's ready, and fixes come out in small updates in between, as soon as they're done. Found something? [Report a problem](../../issues/new/choose).
 
 **✅ Out now**
 - **Your own Restock server, as the house:** name it, add phones from its web page, and each phone chooses what it shares. It syncs around the clock, runs Home Assistant for everyone, and keeps each phone's backup.

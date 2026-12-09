@@ -6,6 +6,22 @@ import type { VersionNotes } from './whatsNew';
 
 export const EARLIER: VersionNotes[] = [
   {
+    version: '1.3.0',
+    about: 'Join Plenty Connect like every Plenty app, a tidier Sync server page, and last week’s specials hidden at a shop Restock couldn’t check.',
+    changes: [
+      'Join Plenty Connect the way the Plenty apps do: scan its QR code, or type its address and code. Everything between your phone and Plenty Connect is encrypted, even at home.',
+      'On Android, with another Plenty app already on Plenty Connect, Restock offers to use it: no QR code at all. The Plenty Connect app can add Restock from its list too, and leaving Plenty Connect from any Plenty app leaves Restock as well.',
+      'A tidier Sync server page: Sync now, Resync, the addresses and what this phone shares are on the server’s own page. On Plenty Connect, phones and admin are in the Plenty Connect app and on its page.',
+      'Home Assistant shows “Linked through Plenty Connect” when Plenty Connect looks after it.',
+      'Last week’s specials don’t count once the shop’s sale week has changed: when Restock can’t check a shop (Woolworths was down for days), its old specials are hidden and its full price is used, so you’re never sent there for a special that’s over. Aldi’s count for 7 days. A small notice on Home says so, with Try again and View.',
+    ],
+    inStores: [
+      'Join Plenty Connect with its QR code or a typed code.',
+      'A tidier Sync server page.',
+      'Last week’s specials are hidden when a shop can’t be checked, so comparisons use its full price.',
+    ],
+  },
+  {
     version: '1.2.0',
     about: 'Sync server: Plenty Connect or a Restock server, with admin controls one tap away. Settings in the Plenty apps’ order.',
     changes: [

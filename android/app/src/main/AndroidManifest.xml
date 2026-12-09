@@ -5,12 +5,10 @@
          goes into Android's cloud backup or onto a new phone in a phone-to-phone transfer
          (allowBackup="false" alone doesn't stop the transfer on Android 12 and later; the
          data extraction rules do). -->
-    <!-- 1.3.0: Plenty Connect with the Plenty family (PlentyFamily). "signature": only apps signed with the same key
-         (Restock and the Plenty apps share it) get it. Declared the same way in every Plenty app. -->
-    <permission
-        android:name="org.plentysoftware.permission.FAMILY"
-        android:label="Plenty Apps"
-        android:protectionLevel="signature" />
+    <!-- 1.3.1: Restock only uses the Plenty family's permission; it never declares it. A permission can only be
+         declared by apps signed with the same key, and Restock's key isn't the Plenty apps' key, so declaring it
+         stopped 1.3.0 installing on a phone with a Plenty app (INSTALL_FAILED_DUPLICATE_PERMISSION). The door still
+         checks the caller's signature against Restock's own (PlentyFamily.Door.trusted). -->
     <uses-permission android:name="org.plentysoftware.permission.FAMILY" />
 
     <application

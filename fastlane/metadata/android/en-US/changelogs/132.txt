@@ -1,0 +1,1 @@
+Fixes 1.3.0 not installing on a phone that has one of the Plenty apps ("duplicate permission"). Everything in 1.3.0 is here: joining Plenty Connect with its QR code or a typed code, a tidier Sync server page, and last week's specials hidden when a shop can't be checked.
