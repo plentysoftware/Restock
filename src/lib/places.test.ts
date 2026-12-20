@@ -4,8 +4,8 @@ import { chainOf, distanceKm, overpassQuery, parseAreas, parseStores } from './p
 describe('nearby stores', () => {
   it('measures distance', () => {
     // These two points are about 13 km apart.
-    expect(distanceKm(-19.259, 146.818, -19.26, 146.78)).toBeGreaterThan(12);
-    expect(distanceKm(-19.259, 146.818, -19.26, 146.78)).toBeLessThan(15);
+    expect(distanceKm(-19.259, 146.818, -19.14, 146.818)).toBeGreaterThan(12);
+    expect(distanceKm(-19.259, 146.818, -19.14, 146.818)).toBeLessThan(15);
   });
 
   it('reads Nominatim places', () => {

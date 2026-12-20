@@ -62,7 +62,7 @@ describe('restoring loyalty cards', () => {
     await addCard(card('emilys', '333'));
     await restoreParts({ ...empty(), cards: [card('backup', '222'), card('mine', '999')] }, { ...none, cards: true }, new Map(), { household: true });
     const cards = await allCards();
-    expect(cards.map((c) => c.id).sort()).toEqual(['backup', 'mine', 'emilys']);
+    expect(cards.map((c) => c.id).sort()).toEqual(['backup', 'emilys', 'mine']);
     expect(cards.find((c) => c.id === 'mine')?.number).toBe('999');
   });
 });

@@ -124,7 +124,7 @@ describe('same-named branches', () => {
     const el = (id: number, lat: number, lon: number, name = 'Liquorland') => ({ type: 'node', id, lat, lon, tags: { shop: 'alcohol', name } });
     const list = uniqueNames(
       parseStores(
-        { elements: [el(1, -19.25, 146.84), el(2, -19.30, 146.65), el(3, -19.25, 146.8, 'First Choice Liquour')] },
+        { elements: [el(1, -19.2, 146.84), el(2, -19.3, 146.74), el(3, -19.25, 146.89, 'First Choice Liquour')] },
         { lat: -19.25, lon: -0 + 146.79 },
         'keg',
       ),
